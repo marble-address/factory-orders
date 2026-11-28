@@ -303,7 +303,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-28-r13';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-28-r14';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -780,7 +780,7 @@ function render(){
   const asRep = (!isAdmin() || S.viewAs) && !isEng();
   const who = S.viewAs || S.me;
   const tabs = isEng() ? [['home','الطلبات','pinpaper'],['map','الخريطة','map']] : asRep ? [['home','الرئيسية','home'],['visits','زياراتي','list'],['fab'],['act','التنشيط','bolt'],['customers','العملاء','building']]
-                     : [['home','الرئيسية','chart'],['visits','الزيارات','list'],['map','الخريطة','map'],['act','التنشيط','bolt'],['team','الفريق','users']];
+                     : [['home','الرئيسية','chart'],['visits','الزيارات','list'],['map','الخريطة','map'],['act','التنشيط','bolt']].concat(myCustOn()?[['mycust','عملائي','building']]:[]).concat([['team','الفريق','users']]);
   $('#app').innerHTML = `
   ${API.mode==='demo'?'<div class="demo">نسخة معاينة · البيانات تجريبية ومش بتتحفظ على السيرفر · <u data-act="resetDemo">إعادة البيانات</u></div>':''}
   ${BETA?'<div class="beta">نسخة تجريبية للأقسام · المناديب مش شايفينها</div>':''}
@@ -812,12 +812,17 @@ async function renderTab(){
       if(S.tab==='home') await adminHome(m);
       else if(S.tab==='visits') await adminVisits(m);
       else if(S.tab==='map') await adminMap(m);
-      else if(S.tab==='act') await adminAct(m);
+      else if(S.tab==='act'){ if(myCustOn()&&S.filt.actMine==='me') await repAct(m); else await adminAct(m); if(myCustOn()) m.insertAdjacentHTML('afterbegin',actMineChips()); }
+      else if(S.tab==='mycust'&&myCustOn()) await repCustomers(m);
       else if(S.tab==='team') await adminTeam(m);
+      else { S.tab='home'; await adminHome(m); }
     }
   }catch(e){ console.error(e); m.innerHTML=`<div class="empty">${ic('warn',34)}حصلت مشكلة في تحميل البيانات<br><small class="muted">${esc(e.message||e)}</small><br><br><button class="btn sm sec2" data-act="reload">حاول تاني</button></div>`; }
 }
 
+/* «عملائي» للمدير اللي عنده عملاء باسمه (محمود): نفس شاشة العملاء والتنشيط بتوع المندوب، على حسابه هو */
+const myCustOn = () => !!(S.me && S.me.role==='admin' && !S.viewAs && S.me.username==='mahmoud');
+function actMineChips(){ const v=S.filt.actMine==='me'?'me':'team'; return `<div class="chips" style="margin-bottom:10px">${[['team','الفريق'],['me','عملائي']].map(([k,l])=>`<button class="chip ${v===k?'on':''}" data-act="setF" data-k="actMine" data-v="${k}">${l}</button>`).join('')}</div>`; }
 /* ================= بيانات مشتركة ================= */
 async function visitsOf(uid){ const v=await API.query('visits',[['repUid','==',uid]],{swr:true}); return v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
 async function customersOf(uid){ return API.query('customers',[['ownerUid','==',uid]],{swr:true}); }
