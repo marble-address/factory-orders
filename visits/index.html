@@ -303,7 +303,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-28-r14';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-28-r15';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -907,11 +907,14 @@ async function repCustomers(m){
   const uid=subjectUid(); const cs=await customersOf(uid); S._cust=cs;
   const q=(S.q||'').trim();
   const f=S.filt.rc||'all';
+  const mine=S.tab==='mycust';   // «عملائي» عند محمود: فيها كمان «تنشيط الداتا القديمة» (نفس شاشة تنشيط المندوب بالأولويات)
+  const chips=`<div class="chips" style="margin-top:10px">${[['all','الكل'],['field','عملاء الزيارات'],['old','الداتا القديمة']].concat(cs.some(c=>c.source==='active')?[['active','عملاء نشطين']]:[]).concat(mine?[['actv','تنشيط الداتا القديمة']]:[]).concat([['due','متابعة مستحقة']]).map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="setF" data-k="rc" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if(mine&&f==='actv'){ await repAct(m); m.insertAdjacentHTML('afterbegin',chips.replace('margin-top:10px','margin-bottom:10px')); return; }
   let list=cs.filter(c=>f==='all'||(f==='field'&&c.source!=='old'&&c.source!=='active')||(f==='old'&&c.source==='old')||(f==='active'&&c.source==='active')||(f==='due'&&c.nextVisitAt&&c.nextVisitAt<=today()));
   if(q) list=list.filter(c=>custMatch(c,q));
   list.sort((a,b)=>(b.lastVisitAt||b.createdAt||0)-(a.lastVisitAt||a.createdAt||0));
   m.innerHTML=`<div class="srch"><span>${ic('search',18)}</span><input class="inp" id="q" placeholder="ابحث باسم العميل أو الجوال" value="${esc(q)}"></div>
-  <div class="chips" style="margin-top:10px">${[['all','الكل'],['field','عملاء الزيارات'],['old','الداتا القديمة']].concat(cs.some(c=>c.source==='active')?[['active','عملاء نشطين']]:[]).concat([['due','متابعة مستحقة']]).map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-act="setF" data-k="rc" data-v="${k}">${l}</button>`).join('')}</div>
+  ${chips}
   <div class="sec"><h3>${list.length} عميل</h3></div>
   ${list.length? list.slice(0,150).map(c=>custItem(c)).join('') : `<div class="card empty">${ic('building',30)}مفيش عملاء</div>`}`;
 }
