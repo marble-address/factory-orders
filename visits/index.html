@@ -53,6 +53,7 @@ svg{flex-shrink:0}
 .leaflet-container{z-index:0;isolation:isolate}
 .attc .lp{font-size:10.5px;padding:2px 7px;border-radius:999px;margin-inline-start:4px;white-space:nowrap}.lp.off{background:var(--red2);color:var(--red)}.lp.ask{background:var(--amber2);color:var(--amber)}
 .lpc{padding:2px 14px}.lpc .r{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #F1EDE3}.lpc .r:last-child{border-bottom:0}.lpc .n{flex:1;font-size:13.5px;min-width:0}.lpc .dv{font-size:11px;color:#7A7466}.lpc .s{font-size:11px;padding:3px 8px;border-radius:999px;white-space:nowrap}.s.ok{background:var(--g3);color:var(--g)}.s.half{background:var(--amber2);color:var(--amber)}.s.off{background:var(--red2);color:var(--red)}.s.unk{background:#EFEBE2;color:#7A7466}
+.pcard{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#0A6B43,#065A36);color:#fff;border-radius:18px;padding:14px;margin:2px 0 12px}.pcard .pi{width:44px;height:44px;border-radius:14px;border:1px solid rgba(239,228,198,.6);display:grid;place-items:center;flex:none}.pcard b{font-weight:500;font-size:15px}.pcard small{display:block;font-size:12px;opacity:.85;margin-top:2px}.pcard .btn{background:#EFE4C6;color:#065A36;border:0;border-radius:11px;padding:8px 12px;font-size:13px;width:auto;flex:none}
 .lpw{display:flex;align-items:center;gap:10px;background:var(--red2);border:1px solid #F1C9C4;color:var(--red);border-radius:14px;padding:9px 11px;margin:2px 0 12px;font-size:12.5px}.lpw b{font-weight:500}.lpw .btn{margin-inline-start:auto;background:var(--red);color:#fff;border:0;padding:6px 10px;border-radius:10px;font-size:12px;white-space:nowrap;width:auto}
 .drw{position:fixed;inset:0;z-index:60;display:flex}
 .drw .bk{flex:1;background:rgba(0,0,0,.38)}
@@ -302,7 +303,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-28-r12';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-28-r13';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -864,6 +865,7 @@ async function repHome(m){
   const h=new Date().getHours();
   m.innerHTML=`
   <div class="hello"><h2>${h<12?'صباح الخير':'مساء الخير'}، ${esc(who.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
+  ${pushCard()}
   ${!S.viewAs&&attOn(who)&&S._locPerm==='off'?locWarn():''}
   ${attOn(who)?attStrip(S._att):''}
   ${isAndroid&&!TRACKER&&!S.viewAs&&S.me.role==='rep'?`<a class="it" href="${APK_URL}" style="margin-top:10px;background:var(--gold3);border-color:var(--gold2)"><div class="avt" style="background:var(--gold)">${ic('down',20)}</div><div class="grow"><b>${NATIVE?'نزّل النسخة الجديدة من تطبيق الأندرويد':'نزّل تطبيق الأندرويد'}</b><span class="meta">${NATIVE?'امسح التطبيق القديم الأول وبعدين ثبّت الجديد · لازم للموقع':'نفس التطبيق ونفس حسابك · لازم للموقع'}</span></div></a>`:''}
@@ -976,6 +978,7 @@ async function adminHome(m){
   const attH=attAdminView()? await attCard(vsAll.filter(v=>v.createdAt>=s0&&inSec(v.repUid))) : '';
   m.innerHTML=`
   <div class="hello"><h2>أهلاً يا ${esc(S.me.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
+  ${pushCard()}
   <div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${p===k?'on':''}" data-act="period" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="stats s4" style="margin-top:10px">
     <div class="st"><b>${vs.length}</b><span>زيارة ${lbl}</span></div>
@@ -1883,6 +1886,17 @@ async function openNotif(id){
 /* ---------- إشعارات الموبايل (Push) ---------- */
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+/* كارت «فعّل الإشعارات» على الرئيسية — بيفضل ظاهر لحد ما الموبايل ده يتسجل للإشعارات */
+function pushOn(){
+  if(TRACKER) return _np==='ok';
+  return !!(S.me&&S.me.notifOn&&pushSupported()&&Notification.permission==='granted');
+}
+function pushCard(){
+  if(!S.me||S.viewAs||API.mode!=='live'||pushOn()) return '';
+  if(TRACKER&&!_np) return '';   // لسه بيتأكد من تطبيق الأندرويد
+  if(TRACKER&&_np==='old') return `<div class="pcard"><div class="pi">${ic('bell',22)}</div><div class="grow"><b>حدّث تطبيق الأندرويد</b><small>عشان رسايل المدير والمهام توصلك حتى والتطبيق مقفول</small></div><a class="btn" href="${APK_URL}">نزّل</a></div>`;
+  return `<div class="pcard"><div class="pi">${ic('bell',22)}</div><div class="grow"><b>فعّل الإشعارات</b><small>عشان رسايل المدير والمهام توصلك حتى والتطبيق مقفول</small></div><button class="btn" data-act="enablePush">فعّل</button></div>`;
+}
 function pushSupported(){ return ('serviceWorker' in navigator) && ('Notification' in window) && ('PushManager' in window); }
 function pushState(){
   if(API.mode==='demo') return {html:`<div class="warnbox">${ic('bell',18)}<div>في النسخة الحقيقية هنا بتفعّل إشعارات الموبايل.</div></div>`};
@@ -1909,7 +1923,7 @@ async function initMessaging(){
   return _msg;
 }
 async function enablePush(btn){
-  if(TRACKER){ if(btn) btn.disabled=true; await nativePush(true,true); toast(_np==='ok'?'تمام، الإشعارات اشتغلت ✓':_np==='old'?'نزّل آخر نسخة من تطبيق الأندرويد':'لازم تسمح بالإشعارات'); closeSheet(true); openBell(); return; }
+  if(TRACKER){ if(btn) btn.disabled=true; await nativePush(true,true); toast(_np==='ok'?'تمام، الإشعارات اشتغلت ✓':_np==='old'?'نزّل آخر نسخة من تطبيق الأندرويد':'لازم تسمح بالإشعارات'); if($('#ov')){ closeSheet(true); openBell(); } else renderTab(); return; }
   if(API.mode==='demo'){ toast('في النسخة الحقيقية بس'); return; }
   if(!VAPID_KEY){ toast('الإشعارات لسه بتتجهز'); return; }
   if(isIOS && !isStandalone()){ toast('ضيف التطبيق للشاشة الرئيسية الأول'); return; }
@@ -1923,7 +1937,7 @@ async function enablePush(btn){
     await API.addToken(S.me.id, tok);
     S.me.notifOn=true;
     toast('تمام، الإشعارات اشتغلت ✓');
-    closeSheet(true); openBell();
+    if($('#ov')){ closeSheet(true); openBell(); } else renderTab();
   }catch(e){ console.error(e); toast('مقدرش أفعّل الإشعارات: '+(e.message||e),4000); if(btn) btn.disabled=false; }
 }
 async function silentPushRefresh(){
@@ -2066,9 +2080,9 @@ function locCard(rs){
   const L={always:['ok','مسموح طول الوقت'],inuse:['half','أثناء الاستخدام بس'],ask:['half','مستني السماح'],off:['off','مقفول']};
   const DV={'android-app':'أندرويد · التطبيق','android-web':'أندرويد · المتصفح',ios:'آيفون',web:'متصفح'};
   const ord=u=>({off:0,ask:1,inuse:2,always:3}[u.locPerm]??4);
-  return `<div class="sec" style="margin-top:4px"><h3>حالة الموقع عند المناديب</h3></div><div class="card lpc">${us.slice().sort((a,b)=>ord(a)-ord(b)).map(u=>{
+  return `<div class="sec" style="margin-top:4px"><h3>حالة الموقع والإشعارات عند المناديب</h3></div><div class="card lpc">${us.slice().sort((a,b)=>ord(a)-ord(b)).map(u=>{
     const st=L[u.locPerm]; const seen=u.locAt||u.lastSeen;
-    return `<div class="r"><div class="n">${esc(u.name)}<div class="dv">${u.locPerm?(DV[u.device]||'—')+(seen?' · آخر فتح '+fWhen(seen):''):'—'}</div></div><span class="s ${st?st[0]:'unk'}">${st?st[1]:'لسه ما فتحش التطبيق'}</span></div>`; }).join('')}</div>`;
+    return `<div class="r"><div class="n">${esc(u.name)}<div class="dv">${u.locPerm?(DV[u.device]||'—')+(seen?' · آخر فتح '+fWhen(seen):''):'—'} · ${(u.fcmTokens||[]).length?'<span style="color:var(--g)">الإشعارات شغالة</span>':'<span style="color:var(--red)">الإشعارات مقفولة</span>'}</div></div><span class="s ${st?st[0]:'unk'}">${st?st[1]:'لسه ما فتحش التطبيق'}</span></div>`; }).join('')}</div>`;
 }
 function attStrip(a){
   if(!a||!a.inAt) return `<div class="att0"><div class="ai">${ic('finger',19)}</div><div class="grow"><b>ابدأ دوامك</b><small>اضغط للبصمة وتسجيل موقعك</small></div><button class="attb" data-act="attIn">بصمة</button></div>`;
@@ -2203,6 +2217,7 @@ async function nativePush(ask,force){
     S.me.notifOn=true; _np=r.granted===false?'denied':'ok';
     nCall('Tracker','pushOk',{uid:S.me.id}).catch(()=>{});
   }catch(e){ const m=String(e&&e.message||e); _np=/not implemented|pushToken/i.test(m)?'old':'err'; console.warn('push',m); }
+  if(S.tab==='home') softRefresh();
 }
 async function trackerStart(open){
   if(!TRACKER||!trkOn()) return;
