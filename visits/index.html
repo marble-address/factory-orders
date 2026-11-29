@@ -307,7 +307,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r24';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r25';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -882,18 +882,6 @@ async function repHome(m){
   const due=cs.filter(c=>c.nextVisitAt&&c.nextVisitAt<=today()&&!CLOSED_ST.includes(c.actStatus)).sort((a,b)=>a.nextVisitAt<b.nextVisitAt?-1:1);
   const oldNew=cs.filter(c=>c.source==='old'&&c.actStatus==='جديد').length;
   const h=new Date().getHours();
-  const topNew=isTop()&&!S.viewAs;
-  const oldStats=()=>`  <div class="stats s4" style="margin-top:10px">
-    <button class="st" data-act="goVisits" data-res="all" style="text-align:start"><b>${vs.length}</b><span>زيارة ${lbl}</span></button>
-    <button class="st gold" data-act="goVisits" data-res="طلب عرض سعر" style="text-align:start"><b>${quotes}</b><span>طلب عرض سعر</span></button>
-    <button class="st" data-act="goVisits" data-res="تم البيع" style="text-align:start"><b>${sold}</b><span>تم البيع</span></button>
-    <button class="st ${flagged?'warn':''}" data-act="goFlagged" style="text-align:start"><b>${flagged}</b><span>زيارات عليها ملاحظة</span></button>
-  </div>
-  <div class="stats s2" style="margin-top:10px">
-    <div class="st"><b>${newC}</b><span>عميل جديد ${lbl}</span></div>
-    <div class="st ${dueAll?'warn':''}"><b>${dueAll}</b><span>متابعات متأخرة عند الفريق</span></div>
-  </div>
-`;
   m.innerHTML=`
   <div class="hello"><h2>${h<12?'صباح الخير':'مساء الخير'}، ${esc(who.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
   ${pushCard()}
@@ -1038,6 +1026,18 @@ async function adminHome(m){
   const allH=isTop()&&!S.viewAs? await allTeamCard(vsAll.filter(v=>v.createdAt>=s0)) : '';
   const cmpH=isTop()&&!S.viewAs&&curSec()==='all'? await secCompare(vsAll,a,b,lbl) : '';
   const attH=attAdminView()&&curSec()!=='all'? await attCard(vsAll.filter(v=>v.createdAt>=s0&&inSec(v.repUid))) : '';
+  const topNew=isTop()&&!S.viewAs;
+  const oldStats=()=>`  <div class="stats s4" style="margin-top:10px">
+    <button class="st" data-act="goVisits" data-res="all" style="text-align:start"><b>${vs.length}</b><span>زيارة ${lbl}</span></button>
+    <button class="st gold" data-act="goVisits" data-res="طلب عرض سعر" style="text-align:start"><b>${quotes}</b><span>طلب عرض سعر</span></button>
+    <button class="st" data-act="goVisits" data-res="تم البيع" style="text-align:start"><b>${sold}</b><span>تم البيع</span></button>
+    <button class="st ${flagged?'warn':''}" data-act="goFlagged" style="text-align:start"><b>${flagged}</b><span>زيارات عليها ملاحظة</span></button>
+  </div>
+  <div class="stats s2" style="margin-top:10px">
+    <div class="st"><b>${newC}</b><span>عميل جديد ${lbl}</span></div>
+    <div class="st ${dueAll?'warn':''}"><b>${dueAll}</b><span>متابعات متأخرة عند الفريق</span></div>
+  </div>
+`;
   m.innerHTML=`
   <div class="hello"><h2>أهلاً يا ${esc(S.me.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
   ${pushCard()}
