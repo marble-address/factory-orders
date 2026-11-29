@@ -307,7 +307,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r25';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r26';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -2086,7 +2086,9 @@ async function doDelCust(id,btn){
 const ATT_EVERY = 5*60*1000, ATT_GAP = 10*60*1000;
 const attAdminView = () => !!(S.me && S.me.role==='admin' && !S.viewAs);
 const attTestView = () => !!(S.me && S.me.username==='mahmoud' && !S.viewAs);   // حساب التجربة لمحمود بس
-const attOn = u => !!(u && u.role==='rep' && u.attendance!==false && u.active!==false);
+// حساب «عملاء محمد العزوني» مجرد شيلة عملاء مش شخص — ما بيبصمش ولا بيتحسب في الحضور
+const isPool = u => /^عملاء\s/.test((u&&u.name)||'');
+const attOn = u => !!(u && u.role==='rep' && u.attendance!==false && u.active!==false && !isPool(u));
 const attId = (uid,day) => uid+'_'+day;
 async function attGet(uid,day,opt){ try{ return await API.get('attendance',attId(uid,day),opt); }catch(e){ return null; } }
 function attPts(a){ return (a&&a.points||[]).slice().sort((x,y)=>x.t-y.t); }
@@ -2321,14 +2323,14 @@ async function mkTestRep(btn){
 async function secCompare(vsAll,a,b,lbl){
   let at=[]; try{ at=await API.query('attendance',[['day','==',today()]],{swr:true}); }catch(e){}
   const vs=vsAll.filter(v=>v.createdAt>=a&&v.createdAt<b);
-  const rowsH=SECTIONS.map(x=>{ const rs=S.users.filter(u=>u.role==='rep'&&!u.test&&u.active!==false&&secOf(u)===x.id); if(!rs.length) return '';
+  const rowsH=SECTIONS.map(x=>{ const rs=S.users.filter(u=>u.role==='rep'&&!u.test&&u.active!==false&&secOf(u)===x.id); if(!rs.length) return ''; const rsA=rs.filter(u=>!isPool(u));
     const ids=new Set(rs.map(r=>r.id)), v=vs.filter(z=>ids.has(z.repUid)), nin=at.filter(z=>ids.has(z.uid)&&z.inAt).length;
-    return `<button class="cr" data-act="pickSec" data-v="${x.id}"><span class="cn" style="color:${x.color}">● ${esc(x.name.replace('فرع ',''))}</span><span style="${nin?'':'color:var(--red)'}">${nin}/${rs.length}</span><span>${v.length}</span><span>${v.filter(z=>z.result==='طلب عرض سعر').length}</span><span>${v.filter(z=>z.result==='تم البيع').length}</span><i>‹</i></button>`; }).join('');
+    return `<button class="cr" data-act="pickSec" data-v="${x.id}"><span class="cn" style="color:${x.color}">● ${esc(x.name.replace('فرع ',''))}</span><span style="${nin?'':'color:var(--red)'}">${nin}/${rsA.length}</span><span>${v.length}</span><span>${v.filter(z=>z.result==='طلب عرض سعر').length}</span><span>${v.filter(z=>z.result==='تم البيع').length}</span><i>‹</i></button>`; }).join('');
   return `<div class="sec"><h3>مقارنة الفروع</h3><span class="cnt">${esc(lbl)}</span></div><div class="card cmpc"><div class="cr hd"><span class="cn">القسم</span><span>بصموا</span><span>زيارات</span><span>عرض سعر</span><span>بيع</span><i></i></div>${rowsH}</div>`;
 }
 /* «الفريق النهارده · كل الأقسام» — لمحمود وأحمد كامل: المتصلين + البصمة + آخر حركة، والضغط يحوّل على القسم */
 async function allTeamCard(vsToday){
-  const us=S.users.filter(u=>u.role==='rep'&&!u.test&&u.active!==false); if(!us.length) return '';
+  const us=S.users.filter(u=>u.role==='rep'&&!u.test&&u.active!==false&&!isPool(u)); if(!us.length) return '';
   const d=today(), o={swr:true};
   const [at,tr]=await Promise.all([API.query('attendance',[['day','==',d]],o).catch(()=>[]), API.query('track',[['day','==',d]],o).catch(()=>[])]);
   const now=Date.now(), onl=u=>u.lastSeen&&now-u.lastSeen<ONLINE_MS;
