@@ -144,6 +144,7 @@ button.st{font:inherit;color:inherit;width:100%;cursor:pointer;text-align:start}
 .att2{display:flex;align-items:center;gap:8px;background:#fff;color:#5F5A4E;border:1px solid #E6E0D2;border-radius:999px;padding:6px 12px;margin:2px 0 12px;font-size:11.5px}
 .dot.red{background:#E0483A}
 .tt{padding:10px 12px 4px}.tt .ttop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.tt .ttop h3{margin:0;font-size:14px;font-weight:500}.tt .tsum{display:flex;gap:9px;font-size:11px;color:#7A7466;white-space:nowrap}.tt .tsum b{font-weight:500;font-size:12px}.tt .ar{gap:6px;padding:6px 0;font-size:11.5px}.tt .ar.thd{color:#9A9384;font-size:10.5px;padding:2px 0 4px}.tt .thd .an{font-size:10.5px}.tt .an{font-size:12.5px;display:flex;align-items:center;gap:6px}.tt .an .dot{width:7px;height:7px;flex:none}.tt .tc1,.tt .tc3{width:50px;text-align:center;white-space:nowrap;flex:none}.tt .tc3{color:#7A7466}.tt .tc2{width:74px;text-align:center;white-space:nowrap;flex:none}.tt .tc4{width:20px;flex:none;justify-content:center}.tt .tok{color:#2E9B5E}.tt .tno{background:var(--amber2);color:var(--amber);border-radius:8px;padding:1px 6px;font-size:10.5px}.tt .tau{color:#999;font-size:10.5px}.tt .ash{padding:8px 0 2px;font-size:11.5px}.tt .tmiss{font-size:11px;color:var(--red);padding:5px 0 7px;border-bottom:1px solid #F1EDE3}.tt .tmiss:last-child{border-bottom:0}
+.hv{padding:14px}.hvt{display:flex;align-items:baseline;gap:8px;width:100%;text-align:start}.hvt b{font-size:32px;font-weight:500;color:var(--g);line-height:1.1}.hvt span{color:var(--mut)}.hvb{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px;border-top:1px solid #F1EDE3;padding-top:8px}.hvb button{border-inline-start:1px solid #F1EDE3;padding:2px 0;text-align:center}.hvb button:first-child{border:0}.hvb b{display:block;font-size:18px;font-weight:500}.hvb small{font-size:11.5px;color:var(--mut)}.hv3 .st{padding:9px 10px 8px}.hv3 .st b{font-size:19px}
 .atall.stats{margin-bottom:8px}.atall .st span{font-size:11px}.attc .ash{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;padding:10px 0 4px;font:inherit;font-size:12px;text-align:start;cursor:pointer}.attc .ash i{width:8px;height:8px;border-radius:50%;display:inline-block}.attc .ash span{margin-inline-start:auto;color:#999}.atall .ar{padding:8px 0}.atall .am{max-width:62%;overflow:hidden;text-overflow:ellipsis}.secch{margin-bottom:10px;flex-wrap:nowrap;overflow-x:auto;gap:6px}.secch .chip{background:#fff;padding:6px 11px;font-size:12px;flex:none}.cmpc{padding:2px 12px;margin-bottom:6px}.cmpc .cr{display:flex;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid #F1EDE3;padding:10px 0;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}.cmpc .cr:last-child{border-bottom:0}.cmpc .cr span{flex:1;text-align:center}.cmpc .cr .cn{flex:1.5;text-align:start}.cmpc .cr i{width:10px;color:#999;font-style:normal}.cmpc .cr.hd{color:#999;font-size:11px;cursor:default;padding:8px 0}.attc{padding:2px 14px}.attc .ar{display:flex;align-items:center;gap:9px;padding:11px 0;border-bottom:1px solid #F1EDE3}.attc .ar:last-child{border-bottom:0}.attc .an{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.attc .am{font-size:11.5px;color:#7A7466;white-space:nowrap}.attc .ap{color:var(--g);display:flex;padding:2px;background:none;border:0}.attc .nb{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--gold3);border:1px solid var(--gold2);color:var(--gold);padding:0;flex:0 0 auto}.attc .nb svg{width:15px;height:15px}.alq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.alq .btn{font-weight:400}#alTxt{width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;resize:none}
 .attv{margin:6px 18px 0 0;border-inline-start:2px solid #E6E0D2;padding-inline-start:10px}.attv button{display:block;width:100%;text-align:start;font-size:11.5px;color:#3D3A33;padding:3px 0}.attv span{color:#7A7466;margin-inline-end:8px;font-size:11px}.attv i{font-style:normal;color:#7A7466}
 .ib2{width:30px;height:30px;border-radius:9px;background:var(--g3);color:var(--g);display:flex;align-items:center;justify-content:center}
@@ -306,7 +307,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r23';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r24';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -881,6 +882,18 @@ async function repHome(m){
   const due=cs.filter(c=>c.nextVisitAt&&c.nextVisitAt<=today()&&!CLOSED_ST.includes(c.actStatus)).sort((a,b)=>a.nextVisitAt<b.nextVisitAt?-1:1);
   const oldNew=cs.filter(c=>c.source==='old'&&c.actStatus==='جديد').length;
   const h=new Date().getHours();
+  const topNew=isTop()&&!S.viewAs;
+  const oldStats=()=>`  <div class="stats s4" style="margin-top:10px">
+    <button class="st" data-act="goVisits" data-res="all" style="text-align:start"><b>${vs.length}</b><span>زيارة ${lbl}</span></button>
+    <button class="st gold" data-act="goVisits" data-res="طلب عرض سعر" style="text-align:start"><b>${quotes}</b><span>طلب عرض سعر</span></button>
+    <button class="st" data-act="goVisits" data-res="تم البيع" style="text-align:start"><b>${sold}</b><span>تم البيع</span></button>
+    <button class="st ${flagged?'warn':''}" data-act="goFlagged" style="text-align:start"><b>${flagged}</b><span>زيارات عليها ملاحظة</span></button>
+  </div>
+  <div class="stats s2" style="margin-top:10px">
+    <div class="st"><b>${newC}</b><span>عميل جديد ${lbl}</span></div>
+    <div class="st ${dueAll?'warn':''}"><b>${dueAll}</b><span>متابعات متأخرة عند الفريق</span></div>
+  </div>
+`;
   m.innerHTML=`
   <div class="hello"><h2>${h<12?'صباح الخير':'مساء الخير'}، ${esc(who.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
   ${pushCard()}
@@ -976,16 +989,42 @@ function actItem(c,admin){
   </div>`;
 }
 
+/* الرئيسية لمحمود وأحمد كامل: زيارات الفترة + تقسيمة الأقسام + طلب عرض سعر / عميل جديد / مكالمة تنشيط — كل مربع بيفتح فلتره */
+function topStats(vs,quotes,newC,ctAll,lbl,a,b){
+  const all=curSec()==='all';
+  const ct=(ctAll||[]).filter(x=>x.createdAt>=a&&x.createdAt<b&&inSec(x.repUid));
+  const ctN=new Set(ct.map(x=>x.customerId)).size; S._ctHome=ct;
+  const secN=id=>vs.filter(v=>{ const u=userById(v.repUid); return u&&u.role==='rep'&&secOf(u)===id; }).length;
+  return `<div class="card hv" style="margin-top:10px"><button class="hvt" data-act="goVisits" data-res="all"><b>${vs.length}</b><span>زيارة ${lbl}</span></button>
+    ${all?`<div class="hvb">${SECTIONS.map(x=>`<button data-act="secVisits" data-s="${x.id}"><b style="color:${x.color}">${secN(x.id)}</b><small>${esc(x.name.replace('فرع ',''))}</small></button>`).join('')}</div>`:''}</div>
+  <div class="stats s3 hv3" style="margin-top:8px">
+    <button class="st gold" data-act="goVisits" data-res="طلب عرض سعر" style="text-align:start"><b>${quotes}</b><span>طلب عرض سعر</span></button>
+    <button class="st" data-act="newCustList" style="text-align:start"><b>${newC}</b><span>عميل جديد</span></button>
+    <button class="st" data-act="actCalls" style="text-align:start"><b>${ctN}</b><span>مكالمة تنشيط</span></button>
+  </div>`;
+}
+function newCustList(){
+  const [a,b,lbl]=periodRange(S.period);
+  const l=(S._allCust||[]).filter(c=>c.source!=='old'&&c.source!=='active'&&c.createdAt>=a&&c.createdAt<b).sort((x,y)=>y.createdAt-x.createdAt);
+  sheet(`عملاء جداد ${lbl} · ${l.length}`, l.length? l.map(c=>custItem(c)).join('') : `<div class="card empty">مفيش عملاء جداد ${lbl}</div>`, '', {full:true});
+}
+function actCalls(){
+  const [,,lbl]=periodRange(S.period); const by={};
+  (S._ctHome||[]).slice().sort((x,y)=>y.createdAt-x.createdAt).forEach(x=>{ if(!by[x.customerId]) by[x.customerId]={x,n:0}; by[x.customerId].n++; });
+  const l=Object.values(by);
+  sheet(`مكالمات التنشيط ${lbl} · ${l.length}`, l.length? l.map(({x,n})=>`<button class="it" data-act="openCust" data-id="${x.customerId}"><div class="avt" style="background:var(--gold);width:40px;height:40px">${ic(x.tap==='wa'?'wa':'phone',18)}</div><div class="grow" style="text-align:start"><b style="font-weight:500" class="ell">${esc(x.customerName||'عميل')}</b><div class="small muted ell">${esc(x.repName||'')} · ${esc(x.outcome||'')} · ${fTime(x.createdAt)}${n>1?' · '+n+' مرات':''}</div></div></button>`).join('') : `<div class="card empty">مفيش مكالمات تنشيط ${lbl}</div>`, '', {full:true});
+}
 /* ================= شاشات المدير ================= */
 async function adminHome(m){
   const p=S.period; const [a,b,lbl]=periodRange(p);
   // كل البيانات بتتجاب مع بعض في نفس الوقت، ومن غير ما نحمّل كل العملاء (بس الجداد في الفترة + اللي عليهم متابعة متأخرة)
   const td=today(), s0=startOfDay();
-  const [vsAll,newCs,dueCs,tasksH,engH]=await Promise.all([
+  const [vsAll,newCs,dueCs,tasksH,engH,ctAll]=await Promise.all([
     allVisitsSince(a===0?0:a),
     API.query('customers',a===0?[['source','==','field']]:[['createdAt','>=',a]],{swr:true}),
     API.query('customers',[['nextVisitAt','>',''],['nextVisitAt','<',td]],{swr:true}),
-    adminTasksCard(), adminEngCard()
+    adminTasksCard(), adminEngCard(),
+    isTop()&&!S.viewAs? API.query('contacts',[['createdAt','>=',a]],{swr:true}).catch(()=>[]) : Promise.resolve(null)
   ]);
   const vs=vsAll.filter(v=>v.createdAt<b&&inSec(v.repUid));
   const newCust=newCs.filter(c=>inSec(c.ownerUid)), dueCust=dueCs.filter(c=>inSec(c.ownerUid));
@@ -1003,16 +1042,7 @@ async function adminHome(m){
   <div class="hello"><h2>أهلاً يا ${esc(S.me.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
   ${pushCard()}
   <div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${p===k?'on':''}" data-act="period" data-v="${k}">${l}</button>`).join('')}</div>
-  <div class="stats s4" style="margin-top:10px">
-    <button class="st" data-act="goVisits" data-res="all" style="text-align:start"><b>${vs.length}</b><span>زيارة ${lbl}</span></button>
-    <button class="st gold" data-act="goVisits" data-res="طلب عرض سعر" style="text-align:start"><b>${quotes}</b><span>طلب عرض سعر</span></button>
-    <button class="st" data-act="goVisits" data-res="تم البيع" style="text-align:start"><b>${sold}</b><span>تم البيع</span></button>
-    <button class="st ${flagged?'warn':''}" data-act="goFlagged" style="text-align:start"><b>${flagged}</b><span>زيارات عليها ملاحظة</span></button>
-  </div>
-  <div class="stats s2" style="margin-top:10px">
-    <div class="st"><b>${newC}</b><span>عميل جديد ${lbl}</span></div>
-    <div class="st ${dueAll?'warn':''}"><b>${dueAll}</b><span>متابعات متأخرة عند الفريق</span></div>
-  </div>
+${topNew? topStats(vs,quotes,newC,ctAll,lbl,a,b) : oldStats()}
   ${byRes.length?`<div class="card" style="margin-top:10px"><div class="small muted">نتايج الزيارات</div><div class="resbar">${byRes.map(([r,n])=>`<i style="width:${n*100/vs.length}%;background:${RES_COLORS[r]}"></i>`).join('')}</div><div class="legend">${byRes.map(([r,n])=>`<span><i style="background:${RES_COLORS[r]}"></i>${r} ${n}</span>`).join('')}</div></div>`:''}
   ${cmpH}${allH}${attH}
   ${tasksH}
@@ -2429,6 +2459,9 @@ document.addEventListener('click',async e=>{
     case 'period': S.period=d.v; renderTab(); break;
     case 'toggleFlag': S.filt.flag=!S.filt.flag; renderTab(); break;
     case 'goVisits': S.tab='visits'; S.filt.flag=false; S.filt.rep='all'; S.filt.res=d.res||'all'; S.filt.av=S.period; S.q=''; render(); window.scrollTo(0,0); break;
+    case 'secVisits': S.sec=d.s; try{ localStorage.setItem('ma_sec',d.s); }catch(e){} S.filt={}; S.mapRep='all'; S.actRep='all'; S.tab='visits'; S.filt.flag=false; S.filt.rep='all'; S.filt.res='all'; S.filt.av=S.period; S.q=''; render(); window.scrollTo(0,0); break;
+    case 'newCustList': newCustList(); break;
+    case 'actCalls': actCalls(); break;
     case 'goFlagged': S.tab='visits'; S.filt.flag=true; S.filt.av=S.period==='yesterday'?'yesterday':S.period; render(); break;
     case 'viewAs': S.viewAs=userById(d.id); S.tab='home'; closeSheet(true); render(); window.scrollTo(0,0); break;
     case 'exitView': S.viewAs=null; S.tab='home'; render(); break;
