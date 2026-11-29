@@ -91,6 +91,7 @@ main{padding:14px 14px calc(var(--safe-b) + 100px);max-width:760px;margin:0 auto
 .stats.s4{grid-template-columns:repeat(2,1fr)}
 @media(min-width:560px){.stats.s4{grid-template-columns:repeat(4,1fr)}}
 .st{background:#fff;border-radius:16px;padding:12px 12px 10px;box-shadow:var(--sh);border:1px solid rgba(230,224,210,.6);position:relative;overflow:hidden}
+button.st{font:inherit;color:inherit;width:100%;cursor:pointer;text-align:start}
 .st b{display:block;font-size:23px;font-weight:500;line-height:1.2;color:var(--g)}
 .st span{font-size:11.5px;color:var(--mut)}
 .st.warn b{color:var(--red)}
@@ -304,7 +305,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r18';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r19';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -991,9 +992,9 @@ async function adminHome(m){
   ${pushCard()}
   <div class="chips">${PERIODS.map(([k,l])=>`<button class="chip ${p===k?'on':''}" data-act="period" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="stats s4" style="margin-top:10px">
-    <div class="st"><b>${vs.length}</b><span>زيارة ${lbl}</span></div>
-    <div class="st gold"><b>${quotes}</b><span>طلب عرض سعر</span></div>
-    <div class="st"><b>${sold}</b><span>تم البيع</span></div>
+    <button class="st" data-act="goVisits" data-res="all" style="text-align:start"><b>${vs.length}</b><span>زيارة ${lbl}</span></button>
+    <button class="st gold" data-act="goVisits" data-res="طلب عرض سعر" style="text-align:start"><b>${quotes}</b><span>طلب عرض سعر</span></button>
+    <button class="st" data-act="goVisits" data-res="تم البيع" style="text-align:start"><b>${sold}</b><span>تم البيع</span></button>
     <button class="st ${flagged?'warn':''}" data-act="goFlagged" style="text-align:start"><b>${flagged}</b><span>زيارات عليها ملاحظة</span></button>
   </div>
   <div class="stats s2" style="margin-top:10px">
@@ -2407,6 +2408,7 @@ document.addEventListener('click',async e=>{
     case 'actRep': { const fromRow=!!t.closest('.rep'); S.actRep=d.v; renderTab().then(()=>{ if(fromRow&&d.v!=='all'){ const sec=$('#actCustSec'); if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'}); } }); break; }
     case 'period': S.period=d.v; renderTab(); break;
     case 'toggleFlag': S.filt.flag=!S.filt.flag; renderTab(); break;
+    case 'goVisits': S.tab='visits'; S.filt.flag=false; S.filt.rep='all'; S.filt.res=d.res||'all'; S.filt.av=S.period; S.q=''; render(); window.scrollTo(0,0); break;
     case 'goFlagged': S.tab='visits'; S.filt.flag=true; S.filt.av=S.period==='yesterday'?'yesterday':S.period; render(); break;
     case 'viewAs': S.viewAs=userById(d.id); S.tab='home'; closeSheet(true); render(); window.scrollTo(0,0); break;
     case 'exitView': S.viewAs=null; S.tab='home'; render(); break;
