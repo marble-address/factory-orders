@@ -309,7 +309,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-30-r29';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-30-r30';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -1109,14 +1109,7 @@ ${topNew? topStats(vs,quotes,newC,ctAll,lbl,a,b) : oldStats()}
   ${cmpH}${allH}${attH}
   ${tasksH}
   ${engH}
-  <div class="sec"><h3>المناديب</h3><span class="cnt">${rs.length}</span></div>
-  ${rs.map(r=>{ const rv=vs.filter(v=>v.repUid===r.id); const last=rv[0]; const fl=rv.filter(v=>v.flagged).length; const col=repColor(r.id);
-    return `<div class="rep"><div class="top"><div class="avt" style="background:${col}">${esc(initials(r.name))}</div>
-      <div class="grow"><b style="font-weight:500">${esc(r.name)}</b><div class="small muted ell">${last?'آخر زيارة '+ago(last.createdAt)+' · '+esc(last.customerName):'مفيش زيارات '+lbl}</div></div>
-      <div style="text-align:center"><div class="big">${rv.length}</div><div class="small muted">زيارة</div></div></div>
-      <div class="bar"><i style="width:${rv.length*100/maxV}%;background:${col}"></i></div>
-      ${fl?`<div class="small" style="color:var(--red);margin-top:7px">${ic('flag',13,2)} ${fl} زيارة عليها ملاحظة</div>`:''}
-      <div class="acts"><button data-act="viewAs" data-id="${r.id}">${ic('eye',16)} شاشته</button><button data-act="routeOf" data-id="${r.id}">${ic('route',16)} خط السير</button><button data-act="visitsOf" data-id="${r.id}">${ic('list',16)} زياراته</button></div></div>`; }).join('') || `<div class="card empty">لسه مفيش حسابات مناديب. افتح تبويب «الفريق» واعمل حساباتهم</div>`}`;
+  `;
 }
 
 async function adminVisits(m){
@@ -1259,12 +1252,14 @@ async function adminAct(m){
 }
 
 async function adminTeam(m){
-  S.users=await API.query('users',[],{swr:true});
+  const [us,vt]=await Promise.all([API.query('users',[],{swr:true}), allVisitsSince(startOfDay()).catch(()=>[])]); S.users=us;
   const rs=reps(); const existing=new Set(rs.map(r=>r.username));
+  const vLine=r=>{ const rv=vt.filter(v=>v.repUid===r.id), fl=rv.filter(v=>v.flagged).length; if(isPool(r)) return '';
+    return `<div class="small" style="margin-top:6px;color:${rv.length?'var(--g)':'var(--mut)'}">${rv.length?`${rv.length} ${rv.length===1?'زيارة':'زيارات'} النهارده · آخر زيارة ${ago(rv[0].createdAt)} · ${esc(rv[0].customerName||'')}`:'مفيش زيارات النهارده'}${fl?` · <span style="color:var(--red)">${fl} عليها ملاحظة</span>`:''}</div>`; };
   const pending=curSec()==='rp'?REPS_SEED.filter(r=>!existing.has(r.username)):[];
   m.innerHTML=`${locCard(rs)}<div class="sec" style="margin-top:4px"><h3>مناديب ${esc(secLabel(curSec()))}</h3><span class="cnt">${rs.length}</span></div>
   ${rs.map(r=>`<div class="rep"><div class="top"><div class="avt" style="background:${r.active?repColor(r.id):'#B9B3A5'}">${esc(initials(r.name))}</div>
-    <div class="grow"><b style="font-weight:500">${esc(r.name)}</b><div class="small muted">${r.title?esc(r.title)+' · ':''}اسم المستخدم: <span dir="ltr">${esc(r.username)}</span>${r.phone?` · <span dir="ltr">${esc(r.phone)}</span>`:''}</div></div>
+    <div class="grow"><b style="font-weight:500">${esc(r.name)}</b><div class="small muted">${r.title?esc(r.title)+' · ':''}اسم المستخدم: <span dir="ltr">${esc(r.username)}</span>${r.phone?` · <span dir="ltr">${esc(r.phone)}</span>`:''}</div>${vLine(r)}</div>
     ${r.active?'<span class="badge">مفعّل</span>':'<span class="badge grey">موقوف</span>'}</div>
     <div class="acts"><button data-act="viewAs" data-id="${r.id}">${ic('eye',16)} افتح شاشته</button><button data-act="editRep" data-id="${r.id}">${ic('user',16)} تعديل</button><button data-act="resetLink" data-id="${r.id}">${ic('key',16)} لينك دخول</button></div></div>`).join('')}
   ${pending.length?`<div class="sec"><h3>لسه ما اتعملش حسابهم</h3></div>${pending.map(r=>`<div class="rep"><div class="top"><div class="avt" style="background:#C9C2B0">${esc(initials(r.name))}</div><div class="grow"><b style="font-weight:500">${esc(r.name)}</b><div class="small muted">اسم المستخدم المقترح: <span dir="ltr">${r.username}</span></div></div><button class="btn sm" data-act="createRep" data-name="${esc(r.name)}" data-u="${r.username}">إنشاء الحساب</button></div></div>`).join('')}`:''}
