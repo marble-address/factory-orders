@@ -143,7 +143,7 @@ button.st{font:inherit;color:inherit;width:100%;cursor:pointer;text-align:start}
 .att1 button{background:#fff;color:#0A5434;border:1px solid #BFDCCB;border-radius:999px;padding:3px 11px;font-size:11px}
 .att2{display:flex;align-items:center;gap:8px;background:#fff;color:#5F5A4E;border:1px solid #E6E0D2;border-radius:999px;padding:6px 12px;margin:2px 0 12px;font-size:11.5px}
 .dot.red{background:#E0483A}
-.atall.stats{margin-bottom:8px}.atall .st span{font-size:11px}.attc .ash{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;padding:10px 0 4px;font:inherit;font-size:12px;text-align:start;cursor:pointer}.attc .ash i{width:8px;height:8px;border-radius:50%;display:inline-block}.attc .ash span{margin-inline-start:auto;color:#999}.atall .ar{padding:8px 0}.atall .am{max-width:62%;overflow:hidden;text-overflow:ellipsis}.attc{padding:2px 14px}.attc .ar{display:flex;align-items:center;gap:9px;padding:11px 0;border-bottom:1px solid #F1EDE3}.attc .ar:last-child{border-bottom:0}.attc .an{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.attc .am{font-size:11.5px;color:#7A7466;white-space:nowrap}.attc .ap{color:var(--g);display:flex;padding:2px;background:none;border:0}.attc .nb{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--gold3);border:1px solid var(--gold2);color:var(--gold);padding:0;flex:0 0 auto}.attc .nb svg{width:15px;height:15px}.alq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.alq .btn{font-weight:400}#alTxt{width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;resize:none}
+.atall.stats{margin-bottom:8px}.atall .st span{font-size:11px}.attc .ash{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;padding:10px 0 4px;font:inherit;font-size:12px;text-align:start;cursor:pointer}.attc .ash i{width:8px;height:8px;border-radius:50%;display:inline-block}.attc .ash span{margin-inline-start:auto;color:#999}.atall .ar{padding:8px 0}.atall .am{max-width:62%;overflow:hidden;text-overflow:ellipsis}.secch{margin-bottom:10px;flex-wrap:nowrap;overflow-x:auto;gap:6px}.secch .chip{background:#fff;padding:6px 11px;font-size:12px;flex:none}.cmpc{padding:2px 12px;margin-bottom:6px}.cmpc .cr{display:flex;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid #F1EDE3;padding:10px 0;font:inherit;font-size:12.5px;cursor:pointer;color:inherit}.cmpc .cr:last-child{border-bottom:0}.cmpc .cr span{flex:1;text-align:center}.cmpc .cr .cn{flex:1.5;text-align:start}.cmpc .cr i{width:10px;color:#999;font-style:normal}.cmpc .cr.hd{color:#999;font-size:11px;cursor:default;padding:8px 0}.attc{padding:2px 14px}.attc .ar{display:flex;align-items:center;gap:9px;padding:11px 0;border-bottom:1px solid #F1EDE3}.attc .ar:last-child{border-bottom:0}.attc .an{flex:1;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.attc .am{font-size:11.5px;color:#7A7466;white-space:nowrap}.attc .ap{color:var(--g);display:flex;padding:2px;background:none;border:0}.attc .nb{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--gold3);border:1px solid var(--gold2);color:var(--gold);padding:0;flex:0 0 auto}.attc .nb svg{width:15px;height:15px}.alq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.alq .btn{font-weight:400}#alTxt{width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;resize:none}
 .attv{margin:6px 18px 0 0;border-inline-start:2px solid #E6E0D2;padding-inline-start:10px}.attv button{display:block;width:100%;text-align:start;font-size:11.5px;color:#3D3A33;padding:3px 0}.attv span{color:#7A7466;margin-inline-end:8px;font-size:11px}.attv i{font-style:normal;color:#7A7466}
 .ib2{width:30px;height:30px;border-radius:9px;background:var(--g3);color:var(--g);display:flex;align-items:center;justify-content:center}
 .badge.gold{background:var(--gold2);color:#8A6E1E}
@@ -305,7 +305,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r19';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r20';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -313,7 +313,8 @@ const SECTIONS = [
   {id:'dm', name:'فرع الدمام', city:'', color:'#0F6E6E', dark:'#178080'},
   {id:'qs', name:'فرع القصيم', city:'', color:'#8A5A16', dark:'#A06A1E'}
 ];
-const secById = id => SECTIONS.find(x=>x.id===id) || SECTIONS[0];
+const SEC_ALL = {id:'all', name:'كل الفروع', city:'', color:'#065A36', dark:'#0A6B43'};
+const secById = id => id==='all' ? SEC_ALL : (SECTIONS.find(x=>x.id===id) || SECTIONS[0]);
 const secLabel = id => { const x=secById(id); return x.city? x.name+' · '+x.city : x.name; };
 const secOf = u => (u && u.section && u.section!=='all') ? u.section : 'rp';
 const REPS_SEED = [
@@ -681,22 +682,22 @@ function seedDemo(){
 }
 
 /* ================= الحالة ================= */
-const S = { sec:(()=>{ try{ return localStorage.getItem('ma_sec')||'rp'; }catch(e){ return 'rp'; } })(), me:null, users:[], tab:'home', viewAs:null, period:'today', filt:{}, mapRep:'all', mapDay:today(), actFilter:'all', actRep:'all', q:'' };
+const S = { sec:'all', me:null, users:[], tab:'home', viewAs:null, period:'today', filt:{}, mapRep:'all', mapDay:today(), actFilter:'all', actRep:'all', q:'' };
 const isAdmin = () => S.me && S.me.role==='admin';
 const isEng = () => S.me && S.me.role==='eng';
 const isTop = () => isAdmin() && (!S.me.section || S.me.section==='all');   // محمود وأحمد كامل: كل الأقسام
 const isSecAdm = () => isAdmin() && !isTop();   // مدير قسم (زي العزوني): قسمه بس
 // كل مستند بيتكتب عليه القسم بتاعه (قسم المندوب صاحب العميل/الزيارة)، عشان مدير القسم يشوف قسمه بس
 const SEC_COLS = ['customers','visits','photos','contacts','comments','tasks','notifs','attendance','track','engreq'], SEC_Q = SEC_COLS.concat(['users']);
-function secFor(d){ for(const k of ['ownerUid','repUid','uid','toUid','fromUid']){ const id=d[k]; if(!id) continue; const u=userById(id)||(S.me&&S.me.id===id?S.me:null); if(u&&u.role==='rep') return secOf(u); } return curSec(); }
+function secFor(d){ for(const k of ['ownerUid','repUid','uid','toUid','fromUid']){ const id=d[k]; if(!id) continue; const u=userById(id)||(S.me&&S.me.id===id?S.me:null); if(u&&u.role==='rep') return secOf(u); } return curSec()==='all'?'rp':curSec(); }
 function withSec(col,d){ return (SEC_COLS.includes(col) && d && !d.section) ? {...d,section:secFor(d)} : d; }
 function curSec(){
   if(S.viewAs) return secOf(S.viewAs);
-  if(isAdmin()) return isTop() ? (S.sec||'rp') : S.me.section;
+  if(isAdmin()) return isTop() ? (S.sec||'all') : S.me.section;
   return secOf(S.me);
 }
-const inSec = uid => { const u=userById(uid); if(!u||u.role!=='rep') return curSec()==='rp'; return secOf(u)===curSec(); };
-const reps = () => S.users.filter(u=>u.role==='rep'&&!u.test&&(!isAdmin()||S.viewAs||secOf(u)===curSec())).sort((a,b)=>REPS_SEED.findIndex(r=>r.username===a.username)-REPS_SEED.findIndex(r=>r.username===b.username));
+const inSec = uid => { if(curSec()==='all') return true; const u=userById(uid); if(!u||u.role!=='rep') return curSec()==='rp'; return secOf(u)===curSec(); };
+const reps = () => S.users.filter(u=>u.role==='rep'&&!u.test&&(!isAdmin()||S.viewAs||curSec()==='all'||secOf(u)===curSec())).sort((a,b)=>REPS_SEED.findIndex(r=>r.username===a.username)-REPS_SEED.findIndex(r=>r.username===b.username));
 const userById = id => S.users.find(u=>u.id===id);
 const repColor = id => { const i=reps().findIndex(r=>r.id===id); return REP_COLORS[(i<0?7:i)%REP_COLORS.length]; };
 const subjectUid = () => S.viewAs ? S.viewAs.id : S.me.id;
@@ -818,6 +819,8 @@ async function renderTab(){
       else if(S.tab==='mycust'&&myCustOn()) await repCustomers(m);
       else if(S.tab==='team') await adminTeam(m);
       else { S.tab='home'; await adminHome(m); }
+      if(S.tab==='home'){ const h=m.querySelector('.hello'); if(h) h.insertAdjacentHTML('afterend',secChips()); }
+      else if(S.tab!=='mycust'&&!(S.tab==='act'&&S.filt.actMine==='me')) m.insertAdjacentHTML('afterbegin',secChips());
     }
   }catch(e){ console.error(e); m.innerHTML=`<div class="empty">${ic('warn',34)}حصلت مشكلة في تحميل البيانات<br><small class="muted">${esc(e.message||e)}</small><br><br><button class="btn sm sec2" data-act="reload">حاول تاني</button></div>`; }
 }
@@ -829,6 +832,13 @@ function actMineChips(){ const v=S.filt.actMine==='me'?'me':'team'; return `<div
 async function visitsOf(uid){ const v=await API.query('visits',[['repUid','==',uid]],{swr:true}); return v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
 async function customersOf(uid){ return API.query('customers',[['ownerUid','==',uid]],{swr:true}); }
 async function allVisitsSince(t){ const v=await API.query('visits',[['createdAt','>=',t]],{swr:true}); return v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
+/* فلتر الفروع لمحمود وأحمد كامل — فوق كل الشاشات */
+function secChips(){
+  if(!isTop()||S.viewAs) return '';
+  const c=curSec(), sh={rp:'مشاريع',rw:'جملة',dm:'الدمام',qs:'القصيم'};
+  return `<div class="chips secch">${[SEC_ALL,...SECTIONS].map(x=>{ const on=x.id===c, col=x.id==='all'?'#222':x.color;
+    return `<button class="chip" data-act="pickSec" data-v="${x.id}" style="${on?`background:${col};border-color:${col};color:#fff`:`border-color:${col};color:${col}`}">${x.id==='all'?'كل الفروع':sh[x.id]}</button>`; }).join('')}</div>`;
+}
 function periodRange(p){
   const s=startOfDay();
   if(p==='today') return [s,Infinity,'اليوم'];
@@ -845,7 +855,7 @@ function visitItem(v,showRep){
   return `<button class="it" data-act="openVisit" data-id="${v.id}">
     <div class="th" style="${v.thumb?`background-image:url('${v.thumb}')`:''}">${v.thumb?'':ic('cam',22)}</div>
     <div class="grow"><b class="ell">${esc(v.customerName)}</b>
-      <div class="meta ell">${showRep?`<span style="color:${repColor(v.repUid)}">●</span> ${esc(v.repName)} · `:''}${fWhen(v.createdAt)}${v.byAdmin?' · سجّلها '+esc(v.byAdmin):''}</div>
+      <div class="meta ell">${showRep?`<span style="color:${repColor(v.repUid)}">●</span> ${esc(v.repName)} · `:''}${curSec()==='all'&&isTop()?(sc=>`<span style="color:${sc.color}">${esc(sc.name)}</span> · `)(secById(v.section||secOf(userById(v.repUid)))):''}${fWhen(v.createdAt)}${v.byAdmin?' · سجّلها '+esc(v.byAdmin):''}</div>
       <div style="margin-top:4px;display:flex;gap:5px;flex-wrap:wrap">${v.result?`<span class="badge ${rb?rb[1]:''}">${esc(v.result)}</span>`:''}${v.flagged?`<span class="badge red">${ic('flag',12,2)} ملاحظة</span>`:''}${v.type==='site'?'<span class="badge grey">موقع مشروع</span>':''}</div>
     </div></button>`;
 }
@@ -986,7 +996,8 @@ async function adminHome(m){
   const byRes=RESULTS.map(([r])=>[r,vs.filter(v=>v.result===r).length]).filter(x=>x[1]);
   const dueAll=dueCust.filter(c=>c.nextVisitAt&&c.nextVisitAt<td&&!CLOSED_ST.includes(c.actStatus)).length;
   const allH=isTop()&&!S.viewAs? await allTeamCard(vsAll.filter(v=>v.createdAt>=s0)) : '';
-  const attH=attAdminView()? await attCard(vsAll.filter(v=>v.createdAt>=s0&&inSec(v.repUid))) : '';
+  const cmpH=isTop()&&!S.viewAs&&curSec()==='all'? await secCompare(vsAll,a,b,lbl) : '';
+  const attH=attAdminView()&&curSec()!=='all'? await attCard(vsAll.filter(v=>v.createdAt>=s0&&inSec(v.repUid))) : '';
   m.innerHTML=`
   <div class="hello"><h2>أهلاً يا ${esc(S.me.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
   ${pushCard()}
@@ -1002,7 +1013,7 @@ async function adminHome(m){
     <div class="st ${dueAll?'warn':''}"><b>${dueAll}</b><span>متابعات متأخرة عند الفريق</span></div>
   </div>
   ${byRes.length?`<div class="card" style="margin-top:10px"><div class="small muted">نتايج الزيارات</div><div class="resbar">${byRes.map(([r,n])=>`<i style="width:${n*100/vs.length}%;background:${RES_COLORS[r]}"></i>`).join('')}</div><div class="legend">${byRes.map(([r,n])=>`<span><i style="background:${RES_COLORS[r]}"></i>${r} ${n}</span>`).join('')}</div></div>`:''}
-  ${allH}${attH}
+  ${cmpH}${allH}${attH}
   ${tasksH}
   ${engH}
   <div class="sec"><h3>المناديب</h3><span class="cnt">${rs.length}</span></div>
@@ -1354,13 +1365,13 @@ async function engMap(m){
   setTimeout(()=>map.invalidateSize(),200);
 }
 async function adminEngCard(){
-  let l=[]; try{ l=(await API.query('engreq',[],{swr:true})).filter(r=>(r.section||'rp')===curSec()); }catch(e){}
+  let l=[]; try{ l=(await API.query('engreq',[],{swr:true})).filter(r=>curSec()==='all'||(r.section||'rp')===curSec()); }catch(e){}
   if(!l.length&&!S.users.some(u=>u.role==='eng')) return '';
   const open=l.filter(r=>r.status!=='تم').length, done=l.filter(r=>r.status==='تم'&&r.doneAt&&r.doneAt>=startOfDay()).length;
   return `<button class="it" data-act="openEngAdmin" style="margin-top:10px"><div class="avt" style="background:#4A4E69">${ic('ruler',20)}</div><div class="grow"><b>طلبات المهندس</b><span class="meta">${open} مفتوحة · ${done} خلصت النهارده</span></div></button>`;
 }
 async function openEngAdmin(){
-  const l=(await engList()).filter(r=>(r.section||'rp')===curSec());
+  const l=(await engList()).filter(r=>curSec()==='all'||(r.section||'rp')===curSec());
   sheet('طلبات المهندس · '+esc(secLabel(curSec())),`<div style="margin-top:4px">${l.length?l.map(r=>engItem(r,{showRep:true})).join(''):'<div class="card empty" style="margin-top:8px">لسه مفيش طلبات</div>'}</div>`,'',{full:true});
 }
 async function repEngCard(uid){
@@ -1376,7 +1387,7 @@ async function openSecs(){
   closeSecs();
   const row=x=>`<button class="si ${x.id===curSec()?'on':''}" data-act="pickSec" data-v="${x.id}"><i class="dt" style="background:${x.color}"></i><div class="grow"><b>${esc(secLabel(x.id))}</b><small id="ss_${x.id}">…</small></div>${x.id===curSec()?`<span style="color:${x.color}">${ic('check',18,2.4)}</span>`:''}</button>`;
   const d=document.createElement('div'); d.className='drw'; d.id='drw';
-  d.innerHTML=`<div class="pn"><div class="ph"><img src="${LOGO}" alt=""><div><b>عنوان الرخام</b><small>اختار القسم</small></div></div>${SECTIONS.map(row).join('')}</div><div class="bk" data-act="closeSecs"></div>`;
+  d.innerHTML=`<div class="pn"><div class="ph"><img src="${LOGO}" alt=""><div><b>عنوان الرخام</b><small>اختار القسم</small></div></div>${row(SEC_ALL)}${SECTIONS.map(row).join('')}</div><div class="bk" data-act="closeSecs"></div>`;
   document.body.appendChild(d);
   try{
     const vs=await allVisitsSince(startOfDay());
@@ -1384,7 +1395,7 @@ async function openSecs(){
       const rs=S.users.filter(u=>u.role==='rep'&&!u.test&&u.active!==false&&secOf(u)===x.id);
       const att=await Promise.all(rs.filter(attOn).map(u=>attGet(u.id,today())));
       const nv=vs.filter(v=>rs.some(r=>r.id===v.repUid)).length, nin=att.filter(a=>a&&a.inAt).length;
-      const el=$('#ss_'+x.id); if(!el) return;
+      const el=$('#ss_'+x.id); if(!el) continue;
       el.textContent = rs.length ? `${rs.length} ${rs.length===1?'مندوب':rs.length<=10?'مناديب':'مندوب'} · ${nin} بصموا · ${nv} ${nv===1?'زيارة':'زيارات'} النهارده` : 'لسه مفيش مناديب';
     }
   }catch(e){ console.warn('secs',e); }
@@ -1645,7 +1656,7 @@ async function openCreateRep(name='',u='',role='rep'){
 }
 async function doCreateRep(btn){
   const name=$('#crN').value.trim(), u=$('#crU').value.trim().toLowerCase().replace(/\s+/g,'.'), phone=$('#crP').value.trim(), pw=Array.from(crypto.getRandomValues(new Uint8Array(14)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
-  const role=['admin','eng'].includes(S.crRole)?S.crRole:'rep', title=(($('#crT')||{}).value||'').trim(), section=role==='admin'?(($('#crS')||{}).value||'all'):role==='eng'?'all':curSec();
+  const role=['admin','eng'].includes(S.crRole)?S.crRole:'rep', title=(($('#crT')||{}).value||'').trim(), section=role==='admin'?(($('#crS')||{}).value||'all'):role==='eng'?'all':(curSec()==='all'?'rp':curSec());
   if(!name||!/^[a-z0-9._-]{3,}$/.test(u)){ toast('اكتب الاسم واسم مستخدم إنجليزي (3 حروف على الأقل)'); return; }
   btn.disabled=true; btn.innerHTML='<span class="spin" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></span>';
   try{
@@ -2274,6 +2285,15 @@ async function mkTestRep(btn){
   btn.disabled=true;
   try{ await API.add('users',{name:'مندوب تجربة',username:'test',phone:'',role:'rep',test:true,attendance:true,active:true,createdAt:'__SV__'}); S.users=await API.query('users',[],{fresh:true}); toast('اتعمل حساب التجربة'); renderTab(); }
   catch(e){ btn.disabled=false; toast('مقدرش: '+(e.message||e)); }
+}
+/* «مقارنة الفروع» — على «كل الفروع» */
+async function secCompare(vsAll,a,b,lbl){
+  let at=[]; try{ at=await API.query('attendance',[['day','==',today()]],{swr:true}); }catch(e){}
+  const vs=vsAll.filter(v=>v.createdAt>=a&&v.createdAt<b);
+  const rowsH=SECTIONS.map(x=>{ const rs=S.users.filter(u=>u.role==='rep'&&!u.test&&u.active!==false&&secOf(u)===x.id); if(!rs.length) return '';
+    const ids=new Set(rs.map(r=>r.id)), v=vs.filter(z=>ids.has(z.repUid)), nin=at.filter(z=>ids.has(z.uid)&&z.inAt).length;
+    return `<button class="cr" data-act="pickSec" data-v="${x.id}"><span class="cn" style="color:${x.color}">● ${esc(x.name.replace('فرع ',''))}</span><span style="${nin?'':'color:var(--red)'}">${nin}/${rs.length}</span><span>${v.length}</span><span>${v.filter(z=>z.result==='طلب عرض سعر').length}</span><span>${v.filter(z=>z.result==='تم البيع').length}</span><i>‹</i></button>`; }).join('');
+  return `<div class="sec"><h3>مقارنة الفروع</h3><span class="cnt">${esc(lbl)}</span></div><div class="card cmpc"><div class="cr hd"><span class="cn">القسم</span><span>بصموا</span><span>زيارات</span><span>عرض سعر</span><span>بيع</span><i></i></div>${rowsH}</div>`;
 }
 /* «الفريق النهارده · كل الأقسام» — لمحمود وأحمد كامل: المتصلين + البصمة + آخر حركة، والضغط يحوّل على القسم */
 async function allTeamCard(vsToday){
