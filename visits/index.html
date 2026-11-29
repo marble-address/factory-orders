@@ -306,7 +306,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r22';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r23';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -2307,7 +2307,7 @@ async function allTeamCard(vsToday){
     if(a){ attPts(a).forEach(p=>{ if(p.t>last) last=p.t; }); if(a.inAt>last) last=a.inAt; }
     const nv=vsToday.filter(v=>v.repUid===u.id); nv.forEach(v=>{ if(v.createdAt>last) last=v.createdAt; });
     return {u,a,last,nv:nv.length,on:onl(u)}; });
-  const nIn=rows.filter(r=>r.a).length, nOut=rows.filter(r=>r.a&&attOut(r.a)).length;
+  const nIn=rows.filter(r=>r.a).length, nOut=rows.filter(r=>{ const o=r.a&&attOut(r.a); return o&&!o.auto; }).length;
   const ord=r=>r.on?0:!attOut(r.a)?1:2;
   const secs=SECTIONS.map(sc=>({sc,rs:rows.filter(r=>secOf(r.u)===sc.id)})).filter(x=>x.rs.length);
   const outC=a=>{ const o=attOut(a); return !o?'<span class="tno">ما انصرفش</span>': o.auto?'<span class="tau">تلقائي 11 م</span>':`<span class="tok">✓ ${fTime(o.t)}</span>`; };
