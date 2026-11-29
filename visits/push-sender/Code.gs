@@ -147,6 +147,7 @@ function attendanceReminders() {
   if (dow === 5) return 'جمعة';
   var props = PropertiesService.getScriptProperties();
   var out = [];
+  try { var vr = visitReminders_(now, day, props); if (vr) out.push(vr); } catch (e) { console.log('visits ' + e); }
   if (hour >= 8 && hour < 12 && props.getProperty('att8') !== day) {
     var miss = missingReps_(day);
     miss.forEach(function (u) {
@@ -250,4 +251,41 @@ function setupSyncTrack() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncTrack') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('syncTrack').timeBased().everyMinutes(5).create();
   return syncTrack();
+}
+
+/* ===== تذكير «جدولة زيارة قادمة» (من 30 نوفمبر) =====
+   المندوب بيحدد يوم (+ ساعة اختياري) في شاشة تسجيل الزيارة → بيتحفظ على العميل nextVisitAt / nextVisitTime
+   - الساعة 8 الصبح يوم الزيارة: «عندك زيارة النهارده لـ …»
+   - وقبل الموعد بساعة (لو فيه ساعة): «زيارة … كمان ساعة»
+   بيشتغل من نفس مشغّل البصمة (كل ربع ساعة)، وكل تذكير بيتبعت مرة واحدة بس */
+function visitReminders_(now, day, props) {
+  var tz = 'Asia/Riyadh';
+  var hm = Number(Utilities.formatDate(now, tz, 'H')) * 60 + Number(Utilities.formatDate(now, tz, 'm'));
+  if (hm < 8 * 60) return '';
+  var key = 'vr_' + day, done = {};
+  try { done = JSON.parse(props.getProperty(key) || '{}'); } catch (e) { done = {}; }
+  var cs = sb_('srv_query', { p_col: 'customers', p_filters: [['nextVisitAt', '==', day]] }) || [];
+  var n = 0;
+  cs.forEach(function (c) {
+    if (!c.ownerUid || !c.id || c.nextVisitRem !== true) return;   // بس اللي اتجدول من شاشة الزيارة
+    var t = String(c.nextVisitTime || ''), tm = /^\d{1,2}:\d{2}$/.test(t) ? Number(t.split(':')[0]) * 60 + Number(t.split(':')[1]) : null;
+    var nm = c.name || 'عميل', sec = c.section || 'rp', at = tm != null ? ' الساعة ' + fmt12_(tm) : '';
+    if (!done[c.id + ':m']) {
+      addVisitNotif_(c.ownerUid, '📅 عندك زيارة النهارده', 'زيارة لـ ' + nm + at, sec, c.id);
+      done[c.id + ':m'] = 1; n++;
+    }
+    if (tm != null && !done[c.id + ':h'] && hm >= tm - 60 && hm < tm + 15) {
+      addVisitNotif_(c.ownerUid, '⏰ زيارة كمان ساعة', 'زيارة لـ ' + nm + at, sec, c.id);
+      done[c.id + ':h'] = 1; n++;
+    }
+  });
+  props.setProperty(key, JSON.stringify(done));
+  if (n) sendPending();
+  return n ? 'زيارات: ' + n : '';
+}
+function fmt12_(m) { var h = Math.floor(m / 60), mi = m % 60; return (h % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + (h < 12 ? ' ص' : ' م'); }
+function addVisitNotif_(toUid, title, body, section, customerId) {
+  sb_('srv_set', { p_col: 'notifs', p_id: null, p_data: {
+    toUid: toUid, fromUid: 'SYSTEM', fromName: 'قسم المشاريع', title: title, body: String(body).slice(0, 240), kind: 'visitRem', customerId: customerId,
+    section: section || 'rp', read: false, pushed: false, createdAt: '__SV__' } });
 }
