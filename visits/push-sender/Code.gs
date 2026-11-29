@@ -265,19 +265,29 @@ function visitReminders_(now, day, props) {
   var key = 'vr_' + day, done = {};
   try { done = JSON.parse(props.getProperty(key) || '{}'); } catch (e) { done = {}; }
   var cs = sb_('srv_query', { p_col: 'customers', p_filters: [['nextVisitAt', '==', day]] }) || [];
-  var n = 0;
+  var n = 0, morning = {};
   cs.forEach(function (c) {
-    if (!c.ownerUid || !c.id || c.nextVisitRem !== true) return;   // بس اللي اتجدول من شاشة الزيارة
+    if (!c.ownerUid || !c.id || c.nextVisitRem !== true) return;   // بس المواعيد اللي المندوب جدولها
     var t = String(c.nextVisitTime || ''), tm = /^\d{1,2}:\d{2}$/.test(t) ? Number(t.split(':')[0]) * 60 + Number(t.split(':')[1]) : null;
-    var nm = c.name || 'عميل', sec = c.section || 'rp', at = tm != null ? ' الساعة ' + fmt12_(tm) : '';
+    var nm = c.name || 'عميل', sec = c.section || 'rp', call = c.nextKind === 'call';
+    var what = (call ? 'اتصال بـ ' : 'زيارة لـ ') + nm + (tm != null ? ' الساعة ' + fmt12_(tm) : '');
     if (!done[c.id + ':m']) {
-      addVisitNotif_(c.ownerUid, '📅 عندك زيارة النهارده', 'زيارة لـ ' + nm + at, sec, c.id);
-      done[c.id + ':m'] = 1; n++;
+      var o = morning[c.ownerUid] = morning[c.ownerUid] || { sec: sec, items: [], v: 0, k: 0, cid: c.id };
+      o.items.push({ tm: tm == null ? 9999 : tm, s: what }); if (call) o.k++; else o.v++;
+      done[c.id + ':m'] = 1;
     }
     if (tm != null && !done[c.id + ':h'] && hm >= tm - 60 && hm < tm + 15) {
-      addVisitNotif_(c.ownerUid, '⏰ زيارة كمان ساعة', 'زيارة لـ ' + nm + at, sec, c.id);
+      addVisitNotif_(c.ownerUid, call ? '⏰ اتصال كمان ساعة' : '⏰ زيارة كمان ساعة', what + (c.nextNote ? ' · ' + c.nextNote : ''), sec, c.id);
       done[c.id + ':h'] = 1; n++;
     }
+  });
+  Object.keys(morning).forEach(function (uid) {   // تنبيه واحد الصبح بمواعيد اليوم كلها
+    var o = morning[uid], cnt = o.items.length;
+    o.items.sort(function (a, b) { return a.tm - b.tm; });
+    var parts = []; if (o.v) parts.push(o.v + (o.v === 1 ? ' زيارة' : ' زيارات')); if (o.k) parts.push(o.k + (o.k === 1 ? ' اتصال' : ' اتصالات'));
+    var title = cnt === 1 ? '📅 عندك موعد النهارده' : '📅 عندك ' + cnt + ' مواعيد النهارده: ' + parts.join(' و');
+    addVisitNotif_(uid, title, o.items.map(function (x) { return x.s; }).join('، '), o.sec, cnt === 1 ? o.cid : '');
+    n++;
   });
   props.setProperty(key, JSON.stringify(done));
   if (n) sendPending();
@@ -286,6 +296,6 @@ function visitReminders_(now, day, props) {
 function fmt12_(m) { var h = Math.floor(m / 60), mi = m % 60; return (h % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + (h < 12 ? ' ص' : ' م'); }
 function addVisitNotif_(toUid, title, body, section, customerId) {
   sb_('srv_set', { p_col: 'notifs', p_id: null, p_data: {
-    toUid: toUid, fromUid: 'SYSTEM', fromName: 'قسم المشاريع', title: title, body: String(body).slice(0, 240), kind: 'visitRem', customerId: customerId,
+    toUid: toUid, fromUid: 'SYSTEM', fromName: 'قسم المشاريع', title: title, body: String(body).slice(0, 240), kind: 'visitRem', customerId: customerId || '',
     section: section || 'rp', read: false, pushed: false, createdAt: '__SV__' } });
 }
