@@ -305,7 +305,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r20';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r21';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -2368,7 +2368,7 @@ function attTimeline(x,vs=[]){
 
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-act],[data-tab]'); if(!t) return;
-  if(t.dataset.tab){ S.tab=t.dataset.tab; S.q=''; if(t.closest('.nav')||t.closest('main')) { closeSheet(true); } render(); window.scrollTo(0,0); return; }
+  if(t.dataset.tab){ S.tab=t.dataset.tab; S.q=''; if(S.tab==='home'&&isTop()&&!S.viewAs&&S.sec!=='all'){ S.sec='all'; S.filt={}; S.mapRep='all'; S.actRep='all'; } if(t.closest('.nav')||t.closest('main')) { closeSheet(true); } render(); window.scrollTo(0,0); return; }
   const a=t.dataset.act, d=t.dataset;
   const V=S.nv;
   switch(a){
