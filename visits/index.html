@@ -303,7 +303,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-29-r16';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-29-r17';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -1880,7 +1880,7 @@ async function openBell(){
   const l=S._notifs||await myNotifs();
   const st=pushState();
   sheet('الإشعارات',`${st.html}
-    <div style="margin-top:10px">${l.length? l.slice(0,60).map(x=>`<button class="it ntf ${isRead(x)?'':'unread'}" data-act="openNotif" data-id="${x.id}"><div class="avt" style="background:${x.kind==='task'?'var(--gold)':x.kind==='taskDone'?'var(--g)':'var(--blue)'};width:38px;height:38px">${ic(x.kind==='task'?'pinpaper':x.kind==='taskDone'?'check':'chat',18)}</div><div class="grow"><b class="ell">${esc(x.title)}</b><span class="meta" style="white-space:normal">${esc(x.body||'')}</span><span class="meta">${fWhen(x.createdAt)}</span></div></button>`).join('') : `<div class="card empty">${ic('bell',30)}مفيش إشعارات لسه</div>`}</div>`,'',{full:true});
+    <div style="margin-top:10px">${l.length? l.slice(0,60).map(x=>`<button class="it ntf ${isRead(x)?'':'unread'}" data-act="openNotif" data-id="${x.id}"><div class="avt" style="background:${x.kind==='locFix'?'var(--red)':x.kind==='task'?'var(--gold)':x.kind==='taskDone'?'var(--g)':'var(--blue)'};width:38px;height:38px">${ic(x.kind==='locFix'?'pin':x.kind==='task'?'pinpaper':x.kind==='taskDone'?'check':'chat',18)}</div><div class="grow"><b class="ell">${esc(x.title)}</b><span class="meta" style="white-space:normal">${esc(x.body||'')}</span><span class="meta">${fWhen(x.createdAt)}</span></div></button>`).join('') : `<div class="card empty">${ic('bell',30)}مفيش إشعارات لسه</div>`}</div>`,'',{full:true});
   const unread=l.filter(x=>!isRead(x));
   if(unread.length){ Promise.all(unread.map(x=>(x.toUid===ADMINS? API.update('notifs',x.id,{readBy:(x.readBy||[]).concat(S.me.id)}).then(()=>{x.readBy=(x.readBy||[]).concat(S.me.id);}) : API.update('notifs',x.id,{read:true}).then(()=>{x.read=true;})).catch(()=>{}))).then(refreshBell); }
 }
@@ -1888,6 +1888,7 @@ async function openNotif(id){
   const x=(S._notifs||[]).find(n=>n.id===id); if(!x) return;
   closeSheet(true);
   if(x.kind==='taskDone' && isAdmin()){ S.taskF='done'; openTasksAdmin(); return; }
+  if(x.kind==='locFix'){ locAsk(true); return; }
   if(x.customerId) openCust(x.customerId);
 }
 
@@ -2072,7 +2073,15 @@ function locSave(st){
   S.me.locPerm=st; S.me.device=dv; S.me.locAt=now;
   API.update('users',S.me.id,{locPerm:st,device:dv,locAt:now},{keep:true}).catch(()=>{});
 }
-async function locCheck(){ if(!S.me||S.viewAs||!attOn(S.me)) return; locSave(await locState()); }
+async function locCheck(){ if(!S.me||S.viewAs||!attOn(S.me)) return; const st=await locState(); locSave(st); if((st==='off'||st==='ask')&&!TRACKER) locAsk(); }
+/* لو الموقع مقفول: شاشة فيها زرار واحد «فعّل الموقع» (الضغطة نفسها بتخلي الموبايل يسأل تاني) — مرة كل فتحة */
+let _locAsked=0;
+function locAsk(force){
+  if(!force && Date.now()-_locAsked<10*60e3) return; _locAsked=Date.now();
+  if(document.getElementById('ov') && !force) return;
+  sheet('فعّل الموقع',`<div style="text-align:center;padding:6px 4px 2px"><div style="color:var(--red);margin-bottom:8px">${ic('pin',38)}</div><div style="font-size:14px;line-height:1.9">الموقع مقفول عندك، والبصمة والزيارات مش هتتسجل من غيره.<br>اضغط الزرار ولما الموبايل يسألك اختار <b style="font-weight:500">«سماح»</b>.</div></div>`,
+    `<button class="btn" data-act="locFix" id="locFixBtn" style="font-size:15px;padding:13px">${ic('pin',18)} فعّل الموقع</button><div style="text-align:center;margin-top:8px"><span data-act="locHelp" class="small" style="color:var(--muted);text-decoration:underline;cursor:pointer">لو ما سألكش؟</span></div>`);
+}
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) locCheck(); });
 function locWarn(){ return `<div class="lpw">${ic('pin',18)}<div><b>الموقع مقفول</b><br><span style="color:#8a3b32">اضغط «فعّل الموقع» واختار «سماح»</span><br><span data-act="locHelp" style="color:#8a3b32;font-size:11.5px;text-decoration:underline;cursor:pointer">لو ما اشتغلش؟</span></div><button class="btn" data-act="locFix" id="locFixBtn">فعّل الموقع</button></div>`; }
 /* زرار «فعّل الموقع»: بيطلب الإذن من جديد مباشرة (ضغطة المستخدم = الموبايل يقدر يسأل تاني) */
@@ -2083,7 +2092,7 @@ async function locFix(){
   const r=await new Promise(res=>{ if(!navigator.geolocation){ res({err:1}); return; }
     try{ navigator.geolocation.getCurrentPosition(p=>res({ok:1,p}),e=>res({err:1,denied:e.code===1}),{enableHighAccuracy:true,maximumAge:0,timeout:20000}); }catch(e){ res({err:1}); } });
   _locFixing=false;
-  if(r.ok){ S._locPerm=null; locSave(TRACKER?((await locState())||'inuse'):'inuse'); toast('تم تفعيل الموقع ✓'); softRefresh(); return; }
+  if(r.ok){ S._locPerm=null; closeSheet(true); locSave(TRACKER?((await locState())||'inuse'):'inuse'); toast('تم تفعيل الموقع ✓'); softRefresh(); return; }
   if(b){ b.disabled=false; b.textContent='فعّل الموقع'; }
   locHelp();
 }
@@ -2094,13 +2103,20 @@ function locHelp(){
     : ['اتأكد إن الموقع (GPS) شغال من الشريط اللي فوق.','في Chrome: <b>⋮</b> ← <b>الإعدادات</b> ← <b>إعدادات المواقع</b> ← <b>الموقع</b>، وشيل marble-address.github.io من «محظور».','ارجع للتطبيق وحدّث الصفحة، ولما يسألك عن الموقع اختار <b>«السماح»</b>.'];
   sheet('إزاي تفتح الموقع',`<div class="small" style="line-height:1.9">${steps.map((t,i)=>`<div style="display:flex;gap:8px;margin-bottom:8px"><span class="badge">${i+1}</span><div>${t}</div></div>`).join('')}</div>`,`<button class="btn" data-act="closeSheet">تمام</button>`);
 }
+function locNudge(){
+  const us=reps().filter(u=>u.active!==false&&attOn(u)&&(u.locPerm==='off'||u.locPerm==='ask'));
+  if(!us.length){ toast('مفيش حد الموقع مقفول عنده'); return; }
+  us.forEach(u=>notify(u.id,'فعّل الموقع 📍','افتح التطبيق واضغط «فعّل الموقع» واختار «سماح»',{kind:'locFix',section:secOf(u)}));
+  toast('اتبعت لـ '+us.length+': '+us.map(u=>u.name.split(' ')[0]).join('، ')+' ✓',4000);
+}
 function locCard(rs){
   if(!isAdmin()||S.viewAs) return '';
   const us=rs.filter(u=>u.active!==false&&attOn(u)&&(!u.test||attTestView())); if(!us.length) return '';
   const L={always:['ok','مسموح طول الوقت'],inuse:['half','أثناء الاستخدام بس'],ask:['half','مستني السماح'],off:['off','مقفول']};
   const DV={'android-app':'أندرويد · التطبيق','android-web':'أندرويد · المتصفح',ios:'آيفون',web:'متصفح'};
   const ord=u=>({off:0,ask:1,inuse:2,always:3}[u.locPerm]??4);
-  return `<div class="sec" style="margin-top:4px"><h3>حالة الموقع والإشعارات عند المناديب</h3></div><div class="card lpc">${us.slice().sort((a,b)=>ord(a)-ord(b)).map(u=>{
+  const bad=us.filter(u=>u.locPerm==='off'||u.locPerm==='ask');
+  return `<div class="sec" style="margin-top:4px"><h3>حالة الموقع والإشعارات عند المناديب</h3></div>${bad.length?`<button class="btn" data-act="locNudge" style="margin-bottom:8px;background:var(--red)">${ic('bell',17)} ابعت «فعّل الموقع» للي مقفول عندهم (${bad.length})</button>`:''}<div class="card lpc">${us.slice().sort((a,b)=>ord(a)-ord(b)).map(u=>{
     const st=L[u.locPerm]; const seen=u.locAt||u.lastSeen;
     return `<div class="r"><div class="n">${esc(u.name)}<div class="dv">${u.locPerm?(DV[u.device]||'—')+(seen?' · آخر فتح '+fWhen(seen):''):'—'} · ${(u.fcmTokens||[]).length?'<span style="color:var(--g)">الإشعارات شغالة</span>':'<span style="color:var(--red)">الإشعارات مقفولة</span>'}</div></div><span class="s ${st?st[0]:'unk'}">${st?st[1]:'لسه ما فتحش التطبيق'}</span></div>`; }).join('')}</div>`;
 }
@@ -2391,6 +2407,7 @@ document.addEventListener('click',async e=>{
     case 'alertRep': alertRep(d.id); break;
     case 'locHelp': locHelp(); break;
     case 'locFix': locFix(); break;
+    case 'locNudge': locNudge(); break;
     case 'alPick': alPick(t); break;
     case 'alSend': alSend(d.id); break;
     case 'routeOf': S.tab='map'; S.mapRep=d.id; S.mapDay= S.period==='yesterday'?addDays(-1):today(); render(); break;
