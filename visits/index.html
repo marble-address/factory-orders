@@ -309,7 +309,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-30-r30';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-11-30-r31';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -701,7 +701,8 @@ function curSec(){
   return secOf(S.me);
 }
 const inSec = uid => { if(curSec()==='all') return true; const u=userById(uid); if(!u||u.role!=='rep') return curSec()==='rp'; return secOf(u)===curSec(); };
-const reps = () => S.users.filter(u=>u.role==='rep'&&!u.test&&(!isAdmin()||S.viewAs||curSec()==='all'||secOf(u)===curSec())).sort((a,b)=>REPS_SEED.findIndex(r=>r.username===a.username)-REPS_SEED.findIndex(r=>r.username===b.username));
+const isHolder = u => u.holder===true;
+const reps = () => S.users.filter(u=>u.role==='rep'&&!u.test&&!isHolder(u)&&(!isAdmin()||S.viewAs||curSec()==='all'||secOf(u)===curSec())).sort((a,b)=>REPS_SEED.findIndex(r=>r.username===a.username)-REPS_SEED.findIndex(r=>r.username===b.username));
 const userById = id => S.users.find(u=>u.id===id);
 const repColor = id => { const i=reps().findIndex(r=>r.id===id); return REP_COLORS[(i<0?7:i)%REP_COLORS.length]; };
 const subjectUid = () => S.viewAs ? S.viewAs.id : S.me.id;
@@ -830,7 +831,9 @@ async function renderTab(){
 }
 
 /* «عملائي» للمدير اللي عنده عملاء باسمه (محمود): نفس شاشة العملاء والتنشيط بتوع المندوب، على حسابه هو */
-const myCustOn = () => !!(S.me && S.me.role==='admin' && !S.viewAs && S.me.username==='mahmoud');
+const myCustOn = () => !!(S.me && S.me.role==='admin' && !S.viewAs && (S.me.username==='mahmoud' || (!isTop() && S.me.section && S.me.section!=='all')));
+/* حساب «شايل عملاء» مدير قسم (اتعمل قبل «عملائي»): مندوب اسمه فيه اسم المدير — بيتنقل عملاءه للمدير بزرار مرة واحدة */
+const holderOf = a => S.users.find(u=>u.role==='rep'&&u.active!==false&&u.id!==a.id&&secOf(u)===a.section&&u.name.includes(a.name.split(' ').slice(-1)[0])&&/عملاء|اوردرات|أوردرات/.test(u.name));
 function actMineChips(){ const v=S.filt.actMine==='me'?'me':'team'; return `<div class="chips" style="margin-bottom:10px">${[['team','الفريق'],['me','عملائي']].map(([k,l])=>`<button class="chip ${v===k?'on':''}" data-act="setF" data-k="actMine" data-v="${k}">${l}</button>`).join('')}</div>`; }
 /* ================= بيانات مشتركة ================= */
 async function visitsOf(uid){ const v=await API.query('visits',[['repUid','==',uid]],{swr:true}); return v.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
@@ -1257,7 +1260,8 @@ async function adminTeam(m){
   const vLine=r=>{ const rv=vt.filter(v=>v.repUid===r.id), fl=rv.filter(v=>v.flagged).length; if(isPool(r)) return '';
     return `<div class="small" style="margin-top:6px;color:${rv.length?'var(--g)':'var(--mut)'}">${rv.length?`${rv.length} ${rv.length===1?'زيارة':'زيارات'} النهارده · آخر زيارة ${ago(rv[0].createdAt)} · ${esc(rv[0].customerName||'')}`:'مفيش زيارات النهارده'}${fl?` · <span style="color:var(--red)">${fl} عليها ملاحظة</span>`:''}</div>`; };
   const pending=curSec()==='rp'?REPS_SEED.filter(r=>!existing.has(r.username)):[];
-  m.innerHTML=`${locCard(rs)}<div class="sec" style="margin-top:4px"><h3>مناديب ${esc(secLabel(curSec()))}</h3><span class="cnt">${rs.length}</span></div>
+  const hp=isTop()&&!S.viewAs?holderPairs():[];
+  m.innerHTML=`${hp.length?`<div class="card" style="margin-bottom:10px;border:1px solid var(--gold)"><b style="font-weight:500">«${esc(hp[0].h.name)}»</b><div class="small muted" style="margin:4px 0 10px">انقل عملاءه لحساب ${esc(hp[0].a.name)} نفسه («عملائي»)، والحساب ده يتشال من المناديب.</div><button class="btn" id="mvHBtn" data-act="moveHolder">انقل العملاء</button></div>`:''}${locCard(rs)}<div class="sec" style="margin-top:4px"><h3>مناديب ${esc(secLabel(curSec()))}</h3><span class="cnt">${rs.length}</span></div>
   ${rs.map(r=>`<div class="rep"><div class="top"><div class="avt" style="background:${r.active?repColor(r.id):'#B9B3A5'}">${esc(initials(r.name))}</div>
     <div class="grow"><b style="font-weight:500">${esc(r.name)}</b><div class="small muted">${r.title?esc(r.title)+' · ':''}اسم المستخدم: <span dir="ltr">${esc(r.username)}</span>${r.phone?` · <span dir="ltr">${esc(r.phone)}</span>`:''}</div>${vLine(r)}</div>
     ${r.active?'<span class="badge">مفعّل</span>':'<span class="badge grey">موقوف</span>'}</div>
@@ -2376,6 +2380,30 @@ async function mkTestRep(btn){
   try{ await API.add('users',{name:'مندوب تجربة',username:'test',phone:'',role:'rep',test:true,attendance:true,active:true,createdAt:'__SV__'}); S.users=await API.query('users',[],{fresh:true}); toast('اتعمل حساب التجربة'); renderTab(); }
   catch(e){ btn.disabled=false; toast('مقدرش: '+(e.message||e)); }
 }
+/* نقل عملاء الحساب الشايل لحساب المدير نفسه (مرة واحدة، من شاشة محمود) */
+function holderPairs(){ return S.users.filter(a=>a.role==='admin'&&a.section&&a.section!=='all').map(a=>({a,h:holderOf(a)})).filter(x=>x.h); }
+async function moveHolder(){
+  const x=holderPairs()[0]; if(!x) return; const {a,h}=x;
+  if(!confirm('هينقل كل عملاء «'+h.name+'» لحساب '+a.name+' (عملائي)، ويشيل الحساب ده من المناديب. تمام؟')) return;
+  const b=$('#mvHBtn'); const st=t=>{ if(b) b.textContent=t; };
+  if(b) b.disabled=true;
+  try{
+    const jobs=[];
+    const nm={ownerUid:'ownerName',repUid:'repName',toUid:'toName',uid:'name'};
+    for(const col of ['customers','contacts','visits','tasks','comments','engreq']){
+      for(const f of ['ownerUid','repUid','toUid']){
+        let l=[]; try{ l=await API.query(col,[[f,'==',h.id]]); }catch(e){}
+        l.forEach(d=>{ const pt={[f]:a.id}; if(d[nm[f]]!==undefined) pt[nm[f]]=a.name; jobs.push([col,d.id,pt]); });
+      }
+    }
+    let done=0, bad=0; const N=jobs.length;
+    async function run(){ while(jobs.length){ const [c,id,pt]=jobs.shift(); try{ const r=await API.update(c,id,pt); if(r&&r.saved===false) bad++; }catch(e){ bad++; } done++; if(done%10===0) st('بينقل… '+done+'/'+N); } }
+    await Promise.all(Array.from({length:6},run));
+    if(bad){ toast('اتنقل '+(N-bad)+' و'+bad+' ما اتنقلوش — اضغط تاني',6000); if(b){ b.disabled=false; b.textContent='كمّل النقل'; } return; }
+    await API.update('users',h.id,{holder:true,active:false},{keep:true}); h.holder=true; h.active=false;
+    toast('تم ✓ عملاء '+a.name+' بقوا في «عملائي» عنده ('+N+')',6000); render();
+  }catch(e){ console.error(e); toast('حصلت مشكلة: '+(e.message||e),6000); if(b){ b.disabled=false; b.textContent='انقل العملاء'; } }
+}
 /* «مقارنة الفروع» — على «كل الفروع» */
 async function secCompare(vsAll,a,b,lbl){
   let at=[]; try{ at=await API.query('attendance',[['day','==',today()]],{swr:true}); }catch(e){}
@@ -2556,6 +2584,7 @@ document.addEventListener('click',async e=>{
     case 'locHelp': locHelp(); break;
     case 'locFix': locFix(); break;
     case 'locNudge': locNudge(); break;
+    case 'moveHolder': moveHolder(); break;
     case 'alPick': alPick(t); break;
     case 'alSend': alSend(d.id); break;
     case 'allGo': S.sec=d.s; try{ localStorage.setItem('ma_sec',d.s); }catch(e){} S.filt={}; S.mapRep='all'; S.actRep='all'; render(); window.scrollTo(0,0); break;
