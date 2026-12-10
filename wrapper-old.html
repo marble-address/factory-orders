@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>أوردرات المصنع – عنوان الرخام</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#065A36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="أوردرات المصنع">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #065A36; overflow: hidden; }
+  body { font-family: Arial, sans-serif; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff;
+         padding-top: env(safe-area-inset-top); box-sizing: border-box; opacity: 0; transition: opacity .35s; }
+  #app.ready { opacity: 1; }
+  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 26px; background: #065A36; color: #fff; transition: opacity .35s; z-index: 2; }
+  #splash img { width: min(62vw, 300px); }
+  #splash .t { font-size: 17px; letter-spacing: .5px; opacity: .9; }
+  #splash .bar { width: 150px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; }
+  #splash .bar i { display: block; width: 40%; height: 100%; background: #B59433; border-radius: 4px; animation: mv 1.1s ease-in-out infinite; }
+  @keyframes mv { 0% { transform: translateX(160%); } 100% { transform: translateX(-260%); } }
+  #splash.gone { opacity: 0; pointer-events: none; }
+  #retry { display: none; margin-top: 6px; background: #B59433; color: #fff; border: 0; border-radius: 10px;
+           padding: 10px 22px; font: inherit; font-size: 15px; }
+</style>
+</head>
+<body>
+<div id="splash">
+  <img src="logo-white.png" alt="عنوان الرخام">
+  <div class="t">منظومة أوردرات المصنع</div>
+  <div class="bar"><i></i></div>
+  <button id="retry" onclick="location.reload()">إعادة المحاولة</button>
+</div>
+<iframe id="app" title="أوردرات المصنع" allow="camera; clipboard-write; fullscreen; web-share"></iframe>
+<script>
+  // لينك الأبليكيشن على جوجل (ثابت طول ما التحديث بيتعمل كـ New version على نفس الـ deployment)
+  var EXEC = 'https://script.google.com/macros/s/AKfycbwWacaswzd9sLyY3RgMxu2_mH4hBqzTUxOK06f-swOp1TtJJm0Z_PS4X4KMYMyceRzg/exec';
+  var FIXED_CODE = window.FIXED_CODE || '';   // بيتحدد في صفحة الشاشة بس
+
+  var KEY = 'ma_factory_orders_k';
+  var q = new URLSearchParams(location.search);
+  var k = FIXED_CODE || q.get('k') || '';
+  try {
+    if (k) localStorage.setItem(KEY, k);
+    else k = localStorage.getItem(KEY) || '';
+  } catch (e) {}
+
+  var frame = document.getElementById('app');
+  var splash = document.getElementById('splash');
+  frame.addEventListener('load', function () {
+    frame.classList.add('ready');
+    setTimeout(function () { splash.classList.add('gone'); }, 150);
+  });
+  // لو النت ضعيف وماحملش بعد ٢٠ ثانية، يظهر زرار إعادة المحاولة
+  setTimeout(function () {
+    if (!frame.classList.contains('ready')) document.getElementById('retry').style.display = 'inline-block';
+  }, 20000);
+  // الفتح المباشر من السحابة (من غير ما يعدّي على سيرفر جوجل): بيتفعّل للجهاز بعد أول فتحة ناجحة من السحابة
+  var CLOUD = 'https://marble-factory-orders.web.app/c/';
+  var OKKEY = 'ma_cloud_ok_' + k;
+  var direct = false;
+  try { direct = !FIXED_CODE && !!k && k.indexOf('~') < 0 && q.get('classic') !== '1' && localStorage.getItem(OKKEY) === '1'; } catch (e) {}
+  window.addEventListener('message', function (e) {
+    var d = e.data || {};
+    if (d.ma === 'cloudok' && d.k === k) { try { localStorage.setItem(OKKEY, '1'); } catch (x) {} }
+    if (d.ma === 'cloudbad' && d.k === k) { try { localStorage.removeItem(OKKEY); } catch (x) {} if (direct) location.reload(); }
+  });
+  frame.src = direct
+    ? CLOUD + '?k=' + encodeURIComponent(k) + (q.get('o') ? '&o=' + encodeURIComponent(q.get('o')) : '')
+    : EXEC + (k ? '?k=' + encodeURIComponent(k) : '') + (q.get('classic') === '1' ? '&classic=1' : '');
+  /* ---------- إشعارات الموبايل (Firebase) ---------- */
+  (function () {
+    if (FIXED_CODE || !k) return;   // شاشة التلفزيون مالهاش إشعارات
+    var VAPID = 'BOMY-eQVTO9gtVSLuacCylROsY47hZqBeiMRxD94UwYVAYiWxJl-eN5fOzZMbUFjDU5kdqp9LdjtbRX7eRALf30';
+    var FB = { apiKey: 'AIzaSyDx3sNMVlyFrqDurwOEQEPxpadc-JmUA_Q', authDomain: 'marble-factory-orders.firebaseapp.com', projectId: 'marble-factory-orders',
+               storageBucket: 'marble-factory-orders.firebasestorage.app', messagingSenderId: '924003405893', appId: '1:924003405893:web:264813354c6903aab5132c' };
+    var openO = q.get('o') || '', appWin = null, token = '', swReg = null, messaging = null;
+    var supported = ('serviceWorker' in navigator) && ('Notification' in window) && ('PushManager' in window);
+    var css = document.createElement('style');
+    css.textContent = '#pbar{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;display:none;background:#E2EEF4;color:#2F6F8F;border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:14px;line-height:1.5;font-family:Arial,sans-serif}#pbar b{display:block;font-size:15px;margin-bottom:2px}#pbar .r{display:flex;gap:8px;margin-top:9px}#pbar button{border:1px solid #2F6F8F;background:#fff;color:#2F6F8F;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}#pbar button.p{flex:1;background:#2F6F8F;color:#fff}';
+    document.head.appendChild(css);
+    var bar = document.createElement('div'); bar.id = 'pbar';
+    bar.innerHTML = '<b>🔔 إشعارات تطبيق المصنع</b><span id="ptxt">تابع طلباتك أول بأول، وذكّر المصنع بتحديد الموعد من داخل الطلب.</span><div class="r"><button class="p" id="pon">فعّل الإشعارات</button><button id="plater">بعدين</button></div>';
+    document.body.appendChild(bar);
+    function tell(msg) { if (appWin) try { appWin.postMessage(msg, '*'); } catch (e) {} }
+    function sendToken() { if (token) tell({ ma: 'token', token: token, ua: navigator.userAgent }); }
+    function goOrder(w) { if (!w) return; if (appWin) tell({ ma: 'open', o: w }); else openO = w; }
+    function showBar(txt) { if (txt) document.getElementById('ptxt').textContent = txt; bar.style.display = 'block'; }
+    function hideBar() { bar.style.display = 'none'; }
+    window.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.ma === 'hello') { appWin = e.source; sendToken(); if (openO) { tell({ ma: 'open', o: openO }); openO = ''; } }
+    });
+    document.getElementById('plater').onclick = function () { hideBar(); try { localStorage.setItem('ma_push_later', Date.now()); } catch (e) {} };
+    if (!supported) {
+      if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) setTimeout(function () { showBar('علشان الإشعارات تشتغل على الآيفون: افتح لينكك من Safari، ودوس مشاركة ⬆️، وبعدين «إضافة إلى الشاشة الرئيسية»، وافتح من الأيقونة.'); document.getElementById('pon').style.display = 'none'; }, 3000);
+      return;
+    }
+    function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+    function getTok() { return messaging.getToken({ vapidKey: VAPID, serviceWorkerRegistration: swReg }).then(function (t) { if (t) { token = t; sendToken(); } return t; }); }
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.maOpen) return goOrder(d.maOpen);
+      if (d.messageType === 'notification-clicked') goOrder((d.data && d.data.wid) || '');
+    });
+    load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
+      .then(function () { return load('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'); })
+      .then(function () {
+        firebase.initializeApp(FB);
+        messaging = firebase.messaging();
+        messaging.onMessage(function (p) { var n = (p && p.notification) || {}; tell({ ma: 'push', title: n.title || '', body: n.body || '' }); });
+        return navigator.serviceWorker.register('firebase-messaging-sw.js', { scope: './' });
+      })
+      .then(function (reg) {
+        swReg = reg;
+        if (Notification.permission === 'granted') getTok().catch(function (e) { console.log(e); });
+        else if (Notification.permission !== 'denied') { var later = 0; try { later = +localStorage.getItem('ma_push_later') || 0; } catch (e) {} if (Date.now() - later > 6 * 3600 * 1000) setTimeout(showBar, 2500); }
+      }).catch(function (e) { console.log(e); });
+    document.getElementById('pon').onclick = function () {
+      Notification.requestPermission().then(function (p) {
+        hideBar();
+        if (p === 'granted') getTok().catch(function (e) { showBar('حصلت مشكلة في التفعيل: ' + (e && e.message || e)); });
+      });
+    };
+  })();
+</script>
+<script>
+  /* ---------- مشاركة كارت حالة الطلب (حفظ أو مشاركة الصورة) ---------- */
+  (function () {
+    var css = document.createElement('style');
+    css.textContent = '#shw{position:fixed;inset:0;z-index:9;background:rgba(10,20,14,.88);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;font-family:Arial,sans-serif}#shw.on{display:flex}#shw img{max-width:100%;max-height:68vh;border-radius:12px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#shw button{border:0;border-radius:12px;padding:13px 22px;font:inherit;font-size:15px;width:min(100%,400px);margin-top:12px}#shw .s{background:#0B7A4B;color:#fff;font-weight:bold}#shw .x{background:rgba(255,255,255,.16);color:#fff}';
+    document.head.appendChild(css);
+    var w = document.createElement('div'); w.id = 'shw';
+    w.innerHTML = '<img alt=""><button class="s">حفظ أو مشاركة الصورة</button><button class="x">إغلاق</button>';
+    document.body.appendChild(w);
+    var file = null, url = '';
+    function close() { w.classList.remove('on'); file = null; url = ''; }
+    function show() { w.querySelector('img').src = url; w.classList.add('on'); }
+    function dl() { var a = document.createElement('a'); a.href = url; a.download = file ? file.name : 'order.png'; document.body.appendChild(a); a.click(); a.remove(); }
+    function share() {
+      if (!file) return;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).then(close).catch(function (e) { if (!e || e.name !== 'AbortError') dl(); });
+      else dl();
+    }
+    w.querySelector('.s').onclick = share; w.querySelector('.x').onclick = close;
+    window.addEventListener('message', function (e) {
+      var d = e.data || {}; if (d.ma !== 'share' || !d.img) return;
+      url = d.img;
+      fetch(d.img).then(function (r) { return r.blob(); }).then(function (b) {
+        file = new File([b], d.name || 'order.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).then(close).catch(function (err) { if (!err || err.name !== 'AbortError') show(); });
+        else show();
+      }).catch(show);
+    });
+  })();
+</script>
+<script>
+  /* ---------- تسجيل فويس (الرسائل الصوتية) ---------- */
+  (function () {
+    var css = document.createElement('style');
+    css.textContent = '#rcw{position:fixed;inset:0;z-index:10;background:rgba(10,20,14,.88);display:none;align-items:flex-end;justify-content:center;font-family:Arial,sans-serif}#rcw.on{display:flex}#rcw .bx{background:#fff;width:100%;max-width:440px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));text-align:center;color:#1A1E1B}#rcw .ti{font-size:15px;color:#065A36;margin-bottom:4px}#rcw .su{font-size:12.5px;color:#6C7069;min-height:18px}#rcw .bg{width:92px;height:92px;border-radius:50%;border:0;margin:16px auto 8px;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;background:#C0352B;box-shadow:0 0 0 10px #FCEBE8}#rcw .tm{font-size:22px;color:#C0352B;font-variant-numeric:tabular-nums}#rcw audio{width:100%;margin-top:10px}#rcw .rw{display:flex;gap:8px;margin-top:14px}#rcw .rw button{flex:1;border-radius:12px;padding:12px;font:inherit;font-size:14px;border:1px solid #065A36;background:#fff;color:#065A36}#rcw .rw .sd{background:#065A36;color:#fff}#rcw .rw .sd:disabled{background:#C9CCC6;border-color:#C9CCC6}';
+    document.head.appendChild(css);
+    var w = document.createElement('div'); w.id = 'rcw';
+    w.innerHTML = '<div class="bx"><div class="ti" id="rcT">🎤 فويس</div><div class="su" id="rcS">اضغط الزرار الأحمر وابدأ الكلام</div><button class="bg" id="rcB">🎤</button><div class="tm" id="rcM">0:00</div><audio id="rcA" controls style="display:none"></audio><div class="rw"><button class="sd" id="rcSend" disabled>ابعت</button><button id="rcRe" style="display:none">سجّل تاني</button><button id="rcX">إلغاء</button></div></div>';
+    document.body.appendChild(w);
+    var src = null, rec = null, stream = null, chunks = [], blob = null, t0 = 0, dur = 0, tick = null, MAX = 120;
+    function $(i) { return document.getElementById(i); }
+    function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+    function reset() { blob = null; dur = 0; $('rcM').textContent = '0:00'; $('rcA').style.display = 'none'; $('rcA').removeAttribute('src'); $('rcSend').disabled = true; $('rcRe').style.display = 'none'; $('rcB').style.display = 'flex'; $('rcB').textContent = '🎤'; $('rcS').textContent = 'اضغط الزرار الأحمر وابدأ الكلام'; }
+    function stopAll() { try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; clearInterval(tick); }
+    function close() { stopAll(); rec = null; w.classList.remove('on'); reset(); }
+    function start() {
+      if (!navigator.mediaDevices || !window.MediaRecorder) { $('rcS').textContent = 'الموبايل ده مش بيدعم التسجيل من التطبيق.'; return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+        stream = s; chunks = [];
+        var mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+        rec = mime ? new MediaRecorder(s, { mimeType: mime }) : new MediaRecorder(s);
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          dur = Math.max(1, Math.round((Date.now() - t0) / 1000));
+          blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/mp4' });
+          if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
+          $('rcA').src = URL.createObjectURL(blob); $('rcA').style.display = 'block';
+          $('rcB').style.display = 'none'; $('rcRe').style.display = 'block'; $('rcSend').disabled = false;
+          $('rcS').textContent = 'اسمعه لو حابب، وبعدين ابعت'; $('rcM').textContent = fmt(dur);
+        };
+        rec.start(); t0 = Date.now(); $('rcB').textContent = '■'; $('rcS').textContent = 'بيسجّل… اضغط ■ لما تخلّص · أقصى مدة ' + fmt(MAX);
+        tick = setInterval(function () { var s = (Date.now() - t0) / 1000; $('rcM').textContent = fmt(s); if (s >= MAX) stop(); }, 250);
+      }).catch(function () { $('rcS').textContent = 'لازم تسمح للتطبيق باستخدام المايك علشان تسجّل.'; });
+    }
+    function stop() { clearInterval(tick); try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} }
+    $('rcB').onclick = function () { if (rec && rec.state === 'recording') stop(); else start(); };
+    $('rcRe').onclick = function () { rec = null; reset(); start(); };
+    $('rcX').onclick = close;
+    $('rcSend').onclick = function () {
+      if (!blob || !src) return; $('rcSend').disabled = true; $('rcS').textContent = 'بيتبعت…';
+      var fr = new FileReader();
+      fr.onload = function () { var b64 = String(fr.result).split(',')[1] || ''; try { src.postMessage({ ma: 'recdone', b64: b64, mime: blob.type, dur: dur }, '*'); } catch (e) {} close(); };
+      fr.readAsDataURL(blob);
+    };
+    window.addEventListener('message', function (e) {
+      var d = e.data || {}; if (d.ma !== 'rec') return;
+      src = e.source; MAX = Math.min(180, Math.max(30, Number(d.max) || 120)); reset(); $('rcT').textContent = '🎤 فويس لـ ' + (d.to || ''); w.classList.add('on');
+    });
+  })();
+</script>
+</body>
+</html>
