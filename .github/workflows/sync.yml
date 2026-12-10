@@ -1,0 +1,42 @@
+name: sync-app
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: sync-app, cancel-in-progress: false }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: pull app files from the cloud and save the changed ones
+        env:
+          SRC: https://marble-factory-orders.web.app
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, base64, urllib.request
+          src = os.environ['SRC']
+          get = lambda p: urllib.request.urlopen(urllib.request.Request(src + p + '?t=' + os.urandom(4).hex(), headers={'Cache-Control': 'no-cache'})).read()
+          lst = json.loads(get('/gh/files.json'))
+          H = {'Authorization': 'Bearer ' + os.environ['TOKEN'], 'Accept': 'application/vnd.github+json'}
+          api = 'https://api.github.com/repos/' + os.environ['REPO'] + '/contents/'
+          for f in lst['files']:
+              p = f['path']
+              if p.startswith('.github') or '..' in p: continue
+              b = base64.b64encode(get(f['src'])).decode()
+              sha = None; old = ''
+              try:
+                  cur = json.load(urllib.request.urlopen(urllib.request.Request(api + p, headers=H)))
+                  sha = cur['sha']; old = cur.get('content', '').replace('\n', '')
+              except Exception:
+                  pass
+              if old == b:
+                  print(p, 'same'); continue
+              data = {'message': 'sync app: ' + p, 'content': b}
+              if sha: data['sha'] = sha
+              r = urllib.request.Request(api + p, data=json.dumps(data).encode(), headers=H, method='PUT')
+              print(p, urllib.request.urlopen(r).status)
+          PY
