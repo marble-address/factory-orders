@@ -291,6 +291,10 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .pick button:last-child{border-bottom:0}
 .selc{background:var(--g4);border:1px solid var(--g3);border-radius:14px;padding:11px 13px;display:flex;align-items:center;gap:10px}
 .imgfull{width:100%;border-radius:16px;display:block;background:#EEE}
+.rh-att{display:flex;align-items:center;gap:8px;width:100%;text-align:start;padding:10px 12px;font-size:13px}.rh-att .g{flex:1;min-width:0}.rh-att i.ar{color:var(--mut);font-style:normal}
+.rpch{flex-wrap:nowrap;gap:6px}.rpch .chip{padding:6px 11px;font-size:12.5px}.rh-m{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rh-m button{background:var(--g4);border-radius:10px;padding:9px 11px;text-align:start}.rh-m small{display:block;font-size:12px;color:var(--mut)}.rh-m b{display:block;font-size:22px;font-weight:500;color:var(--g);line-height:1.25}.rh-m .lt{color:var(--red);font-size:11.5px}
+.rk-r{display:grid;grid-template-columns:16px 96px minmax(0,1fr) 30px;gap:7px;align-items:center;width:100%;font-size:13px;padding:5px 0;text-align:start}.rk-r .n1{color:var(--gold)}.rk-r .bar{height:10px;border-radius:5px;background:#9FD3B8}.rk-r.top .bar{background:var(--g)}.rk-r small{display:block;font-size:11px;color:var(--mut)}.rk-r .v{text-align:left;font-weight:500}
+.rt-r{display:grid;grid-template-columns:minmax(0,1fr) 46px 36px 46px 50px;align-items:center;width:100%;font-size:13px;padding:7px 0;border-top:1px solid #F1EDE3;text-align:start}.rt-r span{text-align:center}.rt-r span:first-child{text-align:start}.rt-r.hd{font-size:11px;color:var(--mut);border-top:0;padding-top:0}.rt-s{font-size:12px;margin:8px 0 2px}.rt-r .lt{color:var(--red);font-size:11px}.rt-r .z{color:#bbb}
 </style>
 </head>
 <body>
@@ -318,7 +322,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-10-r43';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-10-r44';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -867,6 +871,7 @@ function periodRange(p){
   if(p==='yesterday') return [s-DAY,s,'أمس'];
   if(p==='week'){ const d=new Date(); const back=(d.getDay()+1)%7; return [s-back*DAY,Infinity,'هذا الأسبوع']; } // الأسبوع يبدأ السبت
   if(p==='month'){ const d=new Date(); return [+new Date(d.getFullYear(),d.getMonth(),1),Infinity,'هذا الشهر']; }
+  if(p==='prevmonth'){ const d=new Date(); return [+new Date(d.getFullYear(),d.getMonth()-1,1),+new Date(d.getFullYear(),d.getMonth(),1),'الشهر الماضي']; }
   if(p==='30') return [s-29*DAY,Infinity,'آخر 30 يوم'];
   return [0,Infinity,'الكل'];
 }
@@ -1114,8 +1119,101 @@ function actCalls(){
   const l=Object.values(by);
   sheet(`مكالمات التنشيط ${lbl} · ${l.length}`, l.length? l.map(({x,n})=>`<button class="it" data-act="openCust" data-id="${x.customerId}"><div class="avt" style="background:var(--gold);width:40px;height:40px">${ic(x.tap==='wa'?'wa':'phone',18)}</div><div class="grow" style="text-align:start"><b style="font-weight:500" class="ell">${esc(x.customerName||'عميل')}</b><div class="small muted ell">${esc(x.repName||'')} · ${esc(x.outcome||'')} · ${fTime(x.createdAt)}${n>1?' · '+n+' مرات':''}</div></div></button>`).join('') : `<div class="card empty">مفيش مكالمات تنشيط ${lbl}</div>`, '', {full:true});
 }
+
+/* ===== الرئيسية الجديدة «تقرير المناديب» (12/10) — على شاشة محمود بس للتجربة، وبعد موافقته تتفتح لأحمد كامل والعزوني ===== */
+const rptHomeOn = () => isAdmin() && !S.viewAs && isOwner();
+const RP_PERIODS=[['today','اليوم'],['week','الأسبوع'],['month','الشهر'],['prevmonth','الشهر الماضي']];
+async function reportHome(m){
+  const p=S.rpP||(S.rpP='month'); const [a,b,lbl]=periodRange(p);
+  const td=today(), s0=startOfDay(), o={swr:true};
+  const [vsAll,ctAll,dueCs,newCs,at,tasksH,engH]=await Promise.all([
+    allVisitsSince(Math.min(a,s0)),
+    API.query('contacts',[['createdAt','>=',Math.min(a,s0)]],o).catch(()=>[]),
+    API.query('customers',[['nextVisitAt','>',''],['nextVisitAt','<',td]],o).catch(()=>[]),
+    API.query('customers',[['createdAt','>=',a]],o).catch(()=>[]),
+    API.query('attendance',[['day','==',td]],o).catch(()=>[]),
+    adminTasksCard(), adminEngCard()
+  ]);
+  const inP=x=>x.createdAt>=a&&x.createdAt<b, isT=x=>x.createdAt>=s0;
+  const vs=vsAll.filter(v=>inSec(v.repUid)), ct=ctAll.filter(x=>inSec(x.repUid));
+  const vP=vs.filter(inP), cP=ct.filter(inP);
+  const isCall=x=>x.kind==='tap', isFu=x=>x.kind!=='tap';
+  S._ctHome=cP; S._allCust=newCs.filter(c=>inSec(c.ownerUid));
+  const newC=S._allCust.filter(c=>c.source!=='old'&&c.source!=='active'&&inP(c)).length;
+  const due=dueCs.filter(c=>inSec(c.ownerUid)&&!CLOSED_ST.includes(c.actStatus));
+  const okU=u=>u&&u.role==='rep'&&!u.test&&!isPool(u)&&!isHolder(u)&&(curSec()==='all'||secOf(u)===curSec());
+  const ids=new Set(S.users.filter(u=>okU(u)&&u.active!==false).map(u=>u.id));
+  vP.concat(cP).forEach(x=>{ if(okU(userById(x.repUid))) ids.add(x.repUid); });   // اللي اشتغل في الفترة يظهر حتى لو اتقفل حسابه
+  const rows=[...ids].map(id=>{ const u=userById(id);
+    const mv=vP.filter(v=>v.repUid===id), mc=cP.filter(x=>x.repUid===id);
+    return {u, v:mv.length, vt:vs.filter(v=>v.repUid===id&&isT(v)).length, c:mc.filter(isCall).length, f:mc.filter(isFu).length, late:due.filter(c=>c.ownerUid===id).length}; });
+  S._rpRows=rows; S._rpV=vP; S._rpC=cP; S._rpLbl=lbl;
+  // البصمة في سطر
+  const ru=S.users.filter(u=>okU(u)&&u.active!==false);
+  const att=ru.map(u=>at.find(x=>x.uid===u.id)).filter(Boolean);
+  const nIn=att.length, nDuty=att.filter(x=>!attOut(x)).length, nOut=att.filter(x=>{ const q=attOut(x); return q&&!q.auto; }).length, nMiss=ru.length-nIn;
+  const vT=vs.filter(isT).length, cT=ct.filter(x=>isT(x)&&isCall(x)).length;
+  const fuP=cP.filter(isFu).length, quotes=vP.filter(v=>v.result==='طلب عرض سعر').length;
+  // الترتيب
+  const rk=rows.filter(r=>r.v).sort((x,y)=>y.v-x.v), mx=Math.max(1,...rk.map(r=>r.v)), showAll=!!S.rpAll, rkL=showAll?rk:rk.slice(0,6);
+  const sc=u=>secById(secOf(u));
+  const rkH=rk.length? rkL.map((r,i)=>`<button class="rk-r ${i<2?'top':''}" data-act="rpRep" data-id="${r.u.id}"><span class="${i<2?'n1':''}">${i+1}</span><span class="ell">${esc(r.u.name)}<small style="color:${sc(r.u).color}">${esc(sc(r.u).name.replace('فرع ',''))}</small></span><span class="bar" style="width:${Math.max(4,r.v*100/mx)}%"></span><span class="v">${r.v}</span></button>`).join('')
+    + (rk.length>6?`<button class="small" data-act="rpAll" style="display:block;width:100%;text-align:center;color:var(--g);margin-top:6px">${showAll?'عرض أقل':'عرض الكل ('+rk.length+')'}</button>`:'')
+    : `<div class="small muted" style="padding:6px 0">مفيش زيارات ${esc(lbl)}</div>`;
+  // الجدول
+  const secs=SECTIONS.map(x=>({x,rs:rows.filter(r=>secOf(r.u)===x.id).sort((p1,p2)=>p2.v-p1.v||p2.c-p1.c)})).filter(z=>z.rs.length);
+  const num=n=>n?n:`<i class="z">0</i>`;
+  const tblH=secs.map(({x,rs})=>`<div class="rt-s" style="color:${x.color}">${esc(secLabel(x.id))}</div>${rs.map(r=>`<button class="rt-r" data-act="rpRep" data-id="${r.u.id}"><span class="ell">${esc(r.u.name)}</span><span>${num(r.v)}</span><span>${num(r.vt)}</span><span>${num(r.c)}</span><span>${num(r.f)}${r.late?` <i class="lt" title="متأخرة">${r.late}</i>`:''}</span></button>`).join('')}`).join('');
+  m.innerHTML=`
+  <div class="hello"><h2>أهلاً يا ${esc(S.me.name.split(' ')[0])}</h2><p>${fDay(Date.now())}</p></div>
+  ${pushCard()}
+  <button class="card rh-att" data-act="rpAtt"><span style="color:var(--g)">${ic('finger',18)}</span><span class="g">البصمة: <b style="font-weight:500;color:var(--g)">حضر ${nIn}</b> · في الدوام ${nDuty} · انصرف ${nOut}${nMiss>0?` · <span style="color:var(--mut)">لم يبصم ${nMiss}</span>`:''}</span><i class="ar">‹</i></button>
+  <div class="card" style="margin-top:10px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px"><b style="font-weight:500">ملخص الفريق</b></div>
+    <div class="chips rpch" style="margin:0 0 10px">${RP_PERIODS.map(([k,l])=>`<button class="chip ${p===k?'on':''}" data-act="rpP" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="rh-m">
+      <button data-act="goVisits" data-res="all"><small>زيارات</small><b>${vP.length}</b><small>اليوم ${vT}</small></button>
+      <button data-act="actCalls"><small>اتصالات</small><b>${cP.filter(isCall).length}</b><small>اليوم ${cT}</small></button>
+      <button data-act="rpFu"><small>متابعات تمت</small><b>${fuP}</b>${due.length?`<span class="lt">${due.length} متأخرة</span>`:'<small>مفيش متأخر</small>'}</button>
+      <button data-act="goVisits" data-res="طلب عرض سعر"><small>طلب عرض سعر</small><b>${quotes}</b><small>عميل جديد ${newC}</small></button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-weight:500"><span style="color:var(--gold)">★</span> الأكثر زيارات · ${esc(lbl)}</b><small class="muted">${esc(curSec()==='all'?'كل الفروع':secLabel(curSec()))}</small></div>
+    ${rkH}
+  </div>
+  <div class="card" style="margin-top:10px">
+    <b style="font-weight:500">نشاط المناديب · ${esc(lbl)}</b>
+    <div class="rt-r hd" style="margin-top:8px"><span>المندوب</span><span>زيارات</span><span>اليوم</span><span>اتصالات</span><span>متابعات</span></div>
+    ${tblH||'<div class="small muted">مفيش مناديب</div>'}
+    <div class="small muted" style="margin-top:6px;font-size:11px">الرقم الأحمر = متابعات متأخرة · اضغط على أي مندوب يفتح تقريره</div>
+  </div>
+  ${tasksH}
+  ${engH}`;
+}
+async function rpAttSheet(){
+  const vsT=(await allVisitsSince(startOfDay())).filter(v=>inSec(v.repUid));
+  const h=await allTeamCard(vsT);
+  sheet('البصمة اليوم', h||'<div class="card empty">مفيش مناديب</div>', '', {full:true});
+}
+function rpRep(id){
+  const r=(S._rpRows||[]).find(x=>x.u.id===id); if(!r) return;
+  const vv=(S._rpV||[]).filter(v=>v.repUid===id), cc=(S._rpC||[]).filter(x=>x.repUid===id).sort((x,y)=>y.createdAt-x.createdAt);
+  const calls=cc.filter(x=>x.kind==='tap'), fu=cc.filter(x=>x.kind!=='tap');
+  const ctIt=x=>`<button class="it" data-act="openCust" data-id="${x.customerId}"><div class="avt" style="background:var(--gold);width:36px;height:36px">${ic(x.tap==='wa'?'wa':x.kind==='tap'?'phone':'check',16)}</div><div class="grow" style="text-align:start"><b style="font-weight:500" class="ell">${esc(x.customerName||'عميل')}</b><div class="small muted ell">${esc(x.outcome||'')}${x.note?' · '+esc(x.note):''} · ${fWhen(x.createdAt)}</div></div></button>`;
+  const body=`<div class="rh-m" style="margin-bottom:12px"><div style="background:var(--g4);border-radius:10px;padding:9px 11px"><small class="muted">زيارات</small><b style="display:block;font-size:22px;font-weight:500;color:var(--g)">${r.v}</b><small class="muted">اليوم ${r.vt}</small></div><div style="background:var(--g4);border-radius:10px;padding:9px 11px"><small class="muted">اتصالات / متابعات</small><b style="display:block;font-size:22px;font-weight:500;color:var(--g)">${r.c} / ${r.f}</b>${r.late?`<small style="color:var(--red)">${r.late} متابعة متأخرة</small>`:'<small class="muted">مفيش متأخر</small>'}</div></div>
+  <div class="sec"><h3>الزيارات · ${vv.length}</h3></div>${vv.length?groupByDay(vv,v=>visitItem(v,false)):'<div class="card empty">مفيش زيارات</div>'}
+  <div class="sec"><h3>المتابعات · ${fu.length}</h3></div>${fu.length?fu.map(ctIt).join(''):'<div class="card empty">مفيش متابعات</div>'}
+  <div class="sec"><h3>الاتصالات · ${calls.length}</h3></div>${calls.length?calls.map(ctIt).join(''):'<div class="card empty">مفيش اتصالات</div>'}`;
+  sheet(esc(r.u.name)+' · '+esc(S._rpLbl||''), body, '', {full:true});
+}
+function rpFuSheet(){
+  const l=(S._rpC||[]).filter(x=>x.kind!=='tap').sort((x,y)=>y.createdAt-x.createdAt);
+  sheet('المتابعات · '+esc(S._rpLbl||'')+' · '+l.length, l.length? l.map(x=>`<button class="it" data-act="openCust" data-id="${x.customerId}"><div class="avt" style="background:var(--gold);width:36px;height:36px">${ic('check',16)}</div><div class="grow" style="text-align:start"><b style="font-weight:500" class="ell">${esc(x.customerName||'عميل')}</b><div class="small muted ell">${esc(x.repName||'')} · ${esc(x.outcome||'')} · ${fWhen(x.createdAt)}</div></div></button>`).join('') : '<div class="card empty">مفيش متابعات</div>', '', {full:true});
+}
 /* ================= شاشات المدير ================= */
 async function adminHome(m){
+  if(rptHomeOn()) return reportHome(m);
   const p=S.period; const [a,b,lbl]=periodRange(p);
   // كل البيانات بتتجاب مع بعض في نفس الوقت، ومن غير ما نحمّل كل العملاء (بس الجداد في الفترة + اللي عليهم متابعة متأخرة)
   const td=today(), s0=startOfDay();
@@ -2718,6 +2816,11 @@ document.addEventListener('click',async e=>{
     case 'secVisits': S.sec=d.s; try{ localStorage.setItem('ma_sec',d.s); }catch(e){} S.filt={}; S.mapRep='all'; S.actRep='all'; S.tab='visits'; S.filt.flag=false; S.filt.rep='all'; S.filt.res='all'; S.filt.av=S.period; S.q=''; render(); window.scrollTo(0,0); break;
     case 'newCustList': newCustList(); break;
     case 'actCalls': actCalls(); break;
+    case 'rpP': S.rpP=d.v; S.period=d.v; renderTab(); break;
+    case 'rpAll': S.rpAll=!S.rpAll; renderTab(); break;
+    case 'rpAtt': rpAttSheet(); break;
+    case 'rpRep': rpRep(d.id); break;
+    case 'rpFu': rpFuSheet(); break;
     case 'goFlagged': S.tab='visits'; S.filt.flag=true; S.filt.av=S.period==='yesterday'?'yesterday':S.period; render(); break;
     case 'viewAs': S.viewAs=userById(d.id); S.tab='home'; closeSheet(true); render(); window.scrollTo(0,0); break;
     case 'pvUser': startPreview(d.id); break;
