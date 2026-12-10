@@ -255,6 +255,9 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 #map{height:58vh;border-radius:18px;overflow:hidden;box-shadow:var(--sh);border:1px solid var(--line);background:#E8E4D8}
 .pinmk{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .pinmk span{transform:rotate(45deg);color:#fff;font-size:11px;font-weight:600;font-family:Arial}
+.vmk{position:relative}.vmk i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.vmk span{position:absolute;left:0;bottom:9px;transform:translateX(-50%);color:#fff;border:2px solid #fff;border-radius:14px;padding:2px 8px;font-size:12px;font-family:Arial;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.vpop{direction:rtl;text-align:right;font-family:inherit;font-size:13px;line-height:1.7;min-width:190px}.vpop button{display:block;width:100%;margin-top:6px;border:1px solid #C9B98A;background:#EFE4C6;color:#065A36;border-radius:10px;padding:6px;font-size:13px}
 .livemk{position:absolute;left:0;top:0;transform:translate(-50%,-9px);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto}
 .livemk i{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35)}
 .livemk span{background:#fff;border-radius:8px;padding:2px 7px;font-size:11.5px;line-height:1.35;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2);text-align:center;color:#1D2A23}
@@ -313,7 +316,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-11-30-r41';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-10-r42';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -1220,6 +1223,15 @@ function routeTimeline(vs){
   return `<div class="stats" style="margin-top:4px"><div class="st"><b>${vs.length}</b><span>زيارة</span></div><div class="st gold"><b style="font-size:17.5px">${fDist(km)}</b><span>مسافة تقريبية</span></div><div class="st"><b style="font-size:16px">${vs.length?fTime(vs[0].createdAt):'-'}</b><span>أول زيارة</span></div></div>
   <div class="card tl" style="margin-top:10px">${vs.map((v,i)=>{ const g=i?`<div class="gap">↓ ${fDur(v.createdAt-vs[i-1].createdAt)} · ${fDist(dist(vs[i-1].lat,vs[i-1].lng,v.lat,v.lng))}</div>`:''; return `${g}<div><span class="n">${i+1}</span><button data-act="openVisit" data-id="${v.id}" style="text-align:start;width:100%"><b style="font-weight:500">${esc(v.customerName)}</b> <span class="small muted">${fTime(v.createdAt)}</span> ${v.flagged?`<span class="badge red">ملاحظة</span>`:''}<div class="small muted">${esc(v.result||'')}</div></button></div>`; }).join('')}</div>`;
 }
+function visitPop(v){
+  return `<div class="vpop"><b>👤 ${esc(v.customerName||'')}</b>
+   <div>🧑‍💼 ${esc(v.repName||'')} · ${fTime(v.createdAt)}</div>
+   ${v.result?`<div>النتيجة: ${esc(v.result)}</div>`:''}
+   ${v.notes?`<div>📝 ${esc(String(v.notes).slice(0,140))}${String(v.notes).length>140?'…':''}</div>`:''}
+   ${v.flagged?`<div style="color:#C0392B">⚠️ ${esc((v.flags||[]).join('، ')||'ملاحظة')}</div>`:''}
+   <button data-act="openVisit" data-id="${v.id}">تفاصيل الزيارة والصور</button>
+   ${v.customerId?`<button data-act="openCust" data-id="${v.customerId}">📋 كارت العميل</button>`:''}</div>`;
+}
 async function drawMap(vs,rep){
   const el=$('#map'); if(!el) return;
   if(API.mode==='demo'){ svgMap(el,vs,rep); return; }
@@ -1231,8 +1243,9 @@ async function drawMap(vs,rep){
   const pts=[];
   vs.forEach((v,i)=>{
     const col=v.flagged?'#C0392B':repColor(v.repUid);
-    const mk=L.marker([v.lat,v.lng],{icon:L.divIcon({className:'',html:`<div class="pinmk" style="background:${col}"><span>${rep==='all'?'':i+1}</span></div>`,iconSize:[28,28],iconAnchor:[14,28]})}).addTo(map);
-    mk.bindPopup(`<div style="font-family:inherit;direction:rtl;text-align:right"><b>${esc(v.customerName)}</b><br>${esc(v.repName)} · ${fTime(v.createdAt)}<br>${esc(v.result||'')}${v.flagged?'<br><span style="color:#C0392B">'+esc((v.flags||[]).join('، '))+'</span>':''}</div>`);
+    // r42: النقطة بإسم العميل بدل الرقم (زي خط سير الديانة)، والدوس عليها بيطلع تفاصيل الزيارة
+    const mk=L.marker([v.lat,v.lng],{zIndexOffset:400,icon:L.divIcon({className:'',iconSize:null,iconAnchor:[0,0],html:`<div class="vmk"><i style="background:${col}"></i><span style="background:${col}">${esc(v.customerName||'زيارة')}</span></div>`})}).addTo(map);
+    mk.bindPopup(()=>visitPop(v),{maxWidth:280});
     pts.push([v.lat,v.lng]);
   });
   const ax=S._attX; let line=pts;
@@ -1262,6 +1275,18 @@ async function liveLocs(fresh){
     return best?{r,p:best}:null;
   }).filter(Boolean);
 }
+/* r42: الدوس على المندوب بيقول مكانه (الشارع والحي) – زي الديانة */
+const GEO={};
+function geoKey(p){return (+p.lat).toFixed(4)+','+(+p.lng).toFixed(4)}
+function geoTxt(p){return GEO[geoKey(p)]}
+function geoGet(p,cb){
+  const k=geoKey(p); if(GEO[k]) return cb(GEO[k]);
+  fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=ar&lat='+p.lat+'&lon='+p.lng)
+    .then(r=>r.json()).then(j=>{ const a=j.address||{};
+      const parts=[a.road?'شارع '+a.road.replace(/^شارع\s*/,''):'',a.neighbourhood||a.quarter||'',a.suburb?'حي '+a.suburb.replace(/^حي\s*/,''):'',a.city||a.town||''].filter(String);
+      GEO[k]=esc(parts.filter((x,i)=>parts.indexOf(x)===i).join('، ')||j.display_name||'مش معروف'); cb(GEO[k]); })
+    .catch(()=>cb('مش قادر يجيب العنوان دلوقتي'));
+}
 function drawLive(){
   const map=S._map; if(!map||!window.L) return;
   if(S._liveLayer){ S._liveLayer.remove(); S._liveLayer=null; }
@@ -1271,7 +1296,9 @@ function drawLive(){
     const col=repColor(r.id), old=Date.now()-p.t>15*60*1000;
     const mk=L.marker([p.lat,p.lng],{zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],
       html:`<div class="livemk ${old?'old':''}"><i style="background:${col}"></i><span>${esc(r.name)}<small>${ago(p.t)}</small></span></div>`})}).addTo(g);
-    mk.bindPopup(`<div style="direction:rtl;text-align:right;font-family:inherit"><b>${esc(r.name)}</b><br>آخر موقع ${fTime(p.t)} · ${ago(p.t)}<br><button data-act="mapRep" data-v="${r.id}" style="margin-top:6px;color:#065A36;text-decoration:underline">خط سيره النهارده</button></div>`);
+    const box=a=>`<div style="direction:rtl;text-align:right;font-family:inherit"><b>${esc(r.name)}</b><br>📍 ${a}<br>آخر موقع ${fTime(p.t)} · ${ago(p.t)}<br><a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank" rel="noopener" style="color:#065A36">افتح على خرايط جوجل</a><br><button data-act="mapRep" data-v="${r.id}" style="margin-top:6px;color:#065A36;text-decoration:underline">خط سيره النهارده</button></div>`;
+    mk.bindPopup(box(geoTxt(p)||'⏳ بيجيب العنوان…'),{maxWidth:280});
+    mk.on('popupopen',()=>geoGet(p,a=>{ if(mk.isPopupOpen()) mk.setPopupContent(box(a)); }));
   });
 }
 
