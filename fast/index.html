@@ -9,7 +9,10 @@
 <link rel="apple-touch-icon" href="/factory-orders/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/factory-orders/icon-192.png">
 <link rel="manifest" href="/factory-orders/manifest.json">
-<meta name="ma-shell" content="gh1">
+<meta name="ma-shell" content="gh2">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://ltibzubgyvprwgrwntnn.supabase.co" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm" crossorigin>
 <script>try{var _q=new URLSearchParams(location.search),_k=_q.get('k')||'';if(_k)localStorage.setItem('ma_factory_orders_k',_k);else{_k=localStorage.getItem('ma_factory_orders_k')||'';if(_k){_q.set('k',_k);history.replaceState(null,'',location.pathname+'?'+_q.toString());}}}catch(e){}</script>
 <meta name="ma-factory-report-delivery" content="inline-pdf-v1">
 <meta name="ma-notification-delivery" content="ahmed-in-app-v1">
@@ -21,7 +24,7 @@ window.MA_FAST_STARTUP=!!(new URLSearchParams(location.search).get('k')||'').tri
 // fst1 (10 ديسمبر): فتح أسرع ومن غير رسالة «اتأخر» — للكل
 window.MA_FST1=true;
 // (6 ديسمبر · supa1) تجربة Supabase: بتشتغل بس لو بيانات الشاشة المحفوظة فيها user.supa (السيرفر بيحددها لمحمود الأول)
-window.MA_SUPA=(function(){try{var k=(new URLSearchParams(location.search).get('k')||'').trim();var m=JSON.parse(localStorage.getItem('cm2_'+k)||'null');return !!(k&&m&&m.user&&m.user.supa);}catch(e){return false;}})();
+window.MA_SUPA=(function(){try{var k=(new URLSearchParams(location.search).get('k')||'').trim();var m=JSON.parse(localStorage.getItem('cm2_'+k)||'null');return !!k&&!(m&&m.user&&m.user.supa===false);/* gh2: الكل على Supabase إلا لو السيرفر قال لأ صراحة */}catch(e){return false;}})();
 window.MA_CLOUD_MOD=window.MA_FAST_STARTUP?(window.MA_SUPA?'/factory-orders/c/cloud-supa.js?build=supa1':'/factory-orders/c/cloud-fast.js?build=startup1'):'/factory-orders/c/cloud-fast.js?build=startup1';
 if (window.MA_FAST_STARTUP) {
   const preload = document.createElement('link');
