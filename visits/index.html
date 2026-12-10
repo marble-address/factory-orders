@@ -259,6 +259,8 @@ select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 .vmk span{position:absolute;left:0;bottom:9px;transform:translateX(-50%);color:#fff;border:2px solid #fff;border-radius:14px;padding:2px 8px;font-size:12px;font-family:Arial;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .vpop{direction:rtl;text-align:right;font-family:inherit;font-size:13px;line-height:1.7;min-width:190px}.vpop button{display:block;width:100%;margin-top:6px;border:1px solid #C9B98A;background:#EFE4C6;color:#065A36;border-radius:10px;padding:6px;font-size:13px}
 .livemk{position:absolute;left:0;top:0;transform:translate(-50%,-9px);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto}
+.whm{background:#B59433;color:#fff;border:2px solid #fff;border-radius:16px;padding:3px 9px;font-size:12.5px;font-family:Arial;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);display:inline-block;transform:translate(-50%,-150%)}
+.livemk .wh{display:block;color:#8a6a1c;font-size:10.5px}
 .livemk i{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35)}
 .livemk span{background:#fff;border-radius:8px;padding:2px 7px;font-size:11.5px;line-height:1.35;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2);text-align:center;color:#1D2A23}
 .livemk small{display:block;font-size:10px;color:#6B776F}
@@ -316,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-10-r42';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-10-r43';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -1223,6 +1225,13 @@ function routeTimeline(vs){
   return `<div class="stats" style="margin-top:4px"><div class="st"><b>${vs.length}</b><span>زيارة</span></div><div class="st gold"><b style="font-size:17.5px">${fDist(km)}</b><span>مسافة تقريبية</span></div><div class="st"><b style="font-size:16px">${vs.length?fTime(vs[0].createdAt):'-'}</b><span>أول زيارة</span></div></div>
   <div class="card tl" style="margin-top:10px">${vs.map((v,i)=>{ const g=i?`<div class="gap">↓ ${fDur(v.createdAt-vs[i-1].createdAt)} · ${fDist(dist(vs[i-1].lat,vs[i-1].lng,v.lat,v.lng))}</div>`:''; return `${g}<div><span class="n">${i+1}</span><button data-act="openVisit" data-id="${v.id}" style="text-align:start;width:100%"><b style="font-weight:500">${esc(v.customerName)}</b> <span class="small muted">${fTime(v.createdAt)}</span> ${v.flagged?`<span class="badge red">ملاحظة</span>`:''}<div class="small muted">${esc(v.result||'')}</div></button></div>`; }).join('')}</div>`;
 }
+/* r43: مستودع عنوان الرخام ثابت على الخريطة (نفس نقطة الديانة) – أي حد جوه الدايرة بيتكتب عنده «مستودع عنوان الرخام» */
+const WH={lat:24.60811,lng:46.78421,r:150,name:'مستودع عنوان الرخام'};
+function atWH(p){return !!(p&&p.lat&&dist(+p.lat,+p.lng,WH.lat,WH.lng)<=WH.r)}
+function drawWH(map){
+  L.circle([WH.lat,WH.lng],{radius:WH.r,color:'#B59433',weight:1,fillColor:'#B59433',fillOpacity:.12}).addTo(map);
+  L.marker([WH.lat,WH.lng],{zIndexOffset:300,icon:L.divIcon({className:'',iconSize:null,iconAnchor:[0,0],html:'<div class="whm">🏭 '+WH.name+'</div>'})}).addTo(map).bindPopup('<div style="direction:rtl;text-align:right"><b>🏭 '+WH.name+'</b><br>مستودع الشركة</div>');
+}
 function visitPop(v){
   return `<div class="vpop"><b>👤 ${esc(v.customerName||'')}</b>
    <div>🧑‍💼 ${esc(v.repName||'')} · ${fTime(v.createdAt)}</div>
@@ -1240,6 +1249,7 @@ async function drawMap(vs,rep){
   const map=L.map(el,{zoomControl:false,attributionControl:true}).setView([24.7136,46.6753],11); S._map=map;
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
   L.control.zoom({position:'bottomleft'}).addTo(map);
+  drawWH(map);
   const pts=[];
   vs.forEach((v,i)=>{
     const col=v.flagged?'#C0392B':repColor(v.repUid);
@@ -1251,7 +1261,7 @@ async function drawMap(vs,rep){
   const ax=S._attX; let line=pts;
   if(rep!=='all'&&ax&&ax.ps.length){
     ax.ps.forEach(p=>{ const k=p.k==='in'?'حضور':p.k==='out'?'انصراف':'';
-      if(k) L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="pinmk" style="background:${p.k==='in'?'#0A6B43':'#7A7466'}"><span>${p.k==='in'?'▶':'■'}</span></div>`,iconSize:[28,28],iconAnchor:[14,28]})}).addTo(map).bindPopup(`<div style="direction:rtl;text-align:right"><b>${k}</b><br>${fTime(p.t)}</div>`);
+      if(k) L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="pinmk" style="background:${p.k==='in'?'#0A6B43':'#7A7466'}"><span>${p.k==='in'?'▶':'■'}</span></div>`,iconSize:[28,28],iconAnchor:[14,28]})}).addTo(map).bindPopup(`<div style="direction:rtl;text-align:right"><b>${k}</b><br>${fTime(p.t)}${atWH(p)?'<br>🏭 '+WH.name:''}</div>`);
       else L.circleMarker([p.lat,p.lng],{radius:p.k==='o'?6:4,color:repColor(rep),weight:1,fillOpacity:.8}).addTo(map).bindPopup(`<div style="direction:rtl">${p.k==='o'?'فتح التطبيق · ':''}${fTime(p.t)}</div>`); });
     line=vs.map(v=>({t:v.createdAt,lat:v.lat,lng:v.lng})).concat(ax.ps).sort((x,y)=>x.t-y.t).map(p=>[p.lat,p.lng]);
     ax.ps.forEach(p=>pts.push([p.lat,p.lng]));
@@ -1295,10 +1305,11 @@ function drawLive(){
   S._live.forEach(({r,p})=>{
     const col=repColor(r.id), old=Date.now()-p.t>15*60*1000;
     const mk=L.marker([p.lat,p.lng],{zIndexOffset:1000,icon:L.divIcon({className:'',iconSize:[0,0],iconAnchor:[0,0],
-      html:`<div class="livemk ${old?'old':''}"><i style="background:${col}"></i><span>${esc(r.name)}<small>${ago(p.t)}</small></span></div>`})}).addTo(g);
+      html:`<div class="livemk ${old?'old':''}"><i style="background:${col}"></i><span>${esc(r.name)}${atWH(p)?'<b class="wh">🏭 '+WH.name+'</b>':''}<small>${ago(p.t)}</small></span></div>`})}).addTo(g);
     const box=a=>`<div style="direction:rtl;text-align:right;font-family:inherit"><b>${esc(r.name)}</b><br>📍 ${a}<br>آخر موقع ${fTime(p.t)} · ${ago(p.t)}<br><a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank" rel="noopener" style="color:#065A36">افتح على خرايط جوجل</a><br><button data-act="mapRep" data-v="${r.id}" style="margin-top:6px;color:#065A36;text-decoration:underline">خط سيره النهارده</button></div>`;
-    mk.bindPopup(box(geoTxt(p)||'⏳ بيجيب العنوان…'),{maxWidth:280});
-    mk.on('popupopen',()=>geoGet(p,a=>{ if(mk.isPopupOpen()) mk.setPopupContent(box(a)); }));
+    if(atWH(p)) mk.bindPopup(box('🏭 <b>'+WH.name+'</b>'),{maxWidth:280});
+    else { mk.bindPopup(box(geoTxt(p)||'⏳ بيجيب العنوان…'),{maxWidth:280});
+    mk.on('popupopen',()=>geoGet(p,a=>{ if(mk.isPopupOpen()) mk.setPopupContent(box(a)); })); }
   });
 }
 
