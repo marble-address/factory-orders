@@ -1,8 +1,9 @@
 /* gh1 (10 ديسمبر): فتح فوري — صفحة التطبيق وملفاته بتتفتح من الموبايل على طول، والنسخة الجديدة بتتحدث في الخلفية */
-var CACHE = 'ma-factory-shell-v2';
-var LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/', 'https://cdn.jsdelivr.net/npm/', 'https://www.gstatic.com/firebasejs/10.12.2/'];
+/* 11 ديسمبر: الإشعارات بقت Web Push من Supabase (من غير Firebase) */
+var CACHE = 'ma-factory-shell-v3';
+var MEDIA = 'ma-factory-media-v1';
+var LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/', 'https://cdn.jsdelivr.net/npm/'];
 var BASE = '/factory-orders/';
-var SHELL = [BASE + 'fast/', BASE + 'config.js', BASE + 'c/cloud-fast.js', BASE + 'c/cloud-supa.js'];
 function isShell(u) {
   if (u.origin !== location.origin) return false;
   var p = u.pathname;
@@ -17,33 +18,38 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var r = e.request; if (r.method !== 'GET') return;
   var u = new URL(r.url);
-  // gh2: مكتبات بنسخة ثابتة (Supabase / Firebase) = من الموبايل على طول، من غير نت
   if (LIBS.some(function (p) { return r.url.indexOf(p) === 0; }) && /@\d|\/\d+\.\d+\.\d+\//.test(r.url)) {
     e.respondWith(caches.open(CACHE).then(function (c) { return c.match(r.url).then(function (hit) { return hit || fetch(r).then(function (res) { if (res && res.ok) c.put(r.url, res.clone()); return res; }); }); }));
     return;
   }
+  /* صور الطلبات المصغّرة: اتفتحت مرة = تفتح تاني على طول (الملفات أسماؤها ثابتة ومبتتغيرش) */
+  if (u.hostname.indexOf('.supabase.co') > 0 && u.pathname.indexOf('/storage/v1/render/image/public/') === 0 && !r.headers.get('range')) {
+    e.respondWith(caches.open(MEDIA).then(function (c) { return c.match(r.url).then(function (hit) { return hit || fetch(r).then(function (res) { if (res && res.ok) c.put(r.url, res.clone()); return res; }); }); }));
+    return;
+  }
   var kind = isShell(u); if (!kind) return;
-  var key = u.origin + u.pathname.replace(/index\.html$/, ''); // الكود (?k=) مش جزء من المفتاح
+  var key = u.origin + u.pathname.replace(/index\.html$/, '');
   e.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(key).then(function (hit) {
-      var net = fetch(r.url.split('?')[0] + (kind === 'asset' ? '' : ''), { cache: 'no-cache' }).then(function (res) {
-        if (res && res.ok) c.put(key, res.clone());
-        return res;
-      });
+      var net = fetch(r.url.split('?')[0], { cache: 'no-cache' }).then(function (res) { if (res && res.ok) c.put(key, res.clone()); return res; });
       if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
       return net;
     });
   }));
 });
-self.addEventListener('notificationclick', function (e) {
-  var d = (e.notification && e.notification.data) || {}, m = d.FCM_MSG || d, w = (m.data && m.data.wid) || '';
-  if (!w) return;
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-    list.forEach(function (c) { try { c.postMessage({ maOpen: w }); } catch (x) {} });
+    list.forEach(function (c) { try { c.postMessage({ ma: 'push', title: d.title || '', body: d.body || '' }); } catch (x) {} });
+    return self.registration.showNotification(d.title || 'تطبيق المصنع', { body: d.body || '', icon: BASE + 'icon-192.png', badge: BASE + 'icon-192.png', tag: d.tag || undefined, data: { wid: d.wid || '', url: d.url || BASE } });
   }));
 });
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
-firebase.initializeApp({ apiKey: 'AIzaSyDx3sNMVlyFrqDurwOEQEPxpadc-JmUA_Q', authDomain: 'marble-factory-orders.firebaseapp.com', projectId: 'marble-factory-orders',
-  storageBucket: 'marble-factory-orders.firebasestorage.app', messagingSenderId: '924003405893', appId: '1:924003405893:web:264813354c6903aab5132c' });
-firebase.messaging();
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var d = (e.notification && e.notification.data) || {}, m = d.FCM_MSG || d, w = d.wid || (m.data && m.data.wid) || '';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) { var c = list[i]; if (c.url.indexOf(BASE) >= 0 && c.url.indexOf('/visits/') < 0) { if (w) try { c.postMessage({ maOpen: w }); } catch (x) {} return c.focus(); } }
+    return self.clients.openWindow(BASE + (w ? '?o=' + w : ''));
+  }));
+});
