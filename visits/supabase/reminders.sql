@@ -1,0 +1,7 @@
+-- «قسم المشاريع» — تذكيرات البصمة والمواعيد على Supabase (بدل سكربت جوجل attendanceReminders) — 11 ديسمبر 2026
+-- pg_cron: «visits-reminders» كل ربع ساعة → select public.reminders_tick()
+--          «visits-push-backup» كل 5 دقايق → يبعت أي إشعار متعلق (net.http_post لدالة visits-push)
+-- الدوال: reminders_tick() · missing_reps(day) · add_sys_notif(...) · fmt12(minutes) · جدول rem_log (منع التكرار)
+-- 8 ص «صباح الخير… متنساش البصمة» للي ما بصمش · 9 ص «لسه ما بصمش» للمديرين لكل قسم
+-- مواعيد «جدولة موعد قادم»: تنبيه واحد الصبح بمواعيد اليوم + قبل الموعد بساعة · الجمعة إجازة
+-- النص الكامل: select pg_get_functiondef('public.reminders_tick'::regproc);
