@@ -322,7 +322,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r46';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r47';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -420,7 +420,7 @@ const I = {
   edit:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
   cam:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
   out:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/>',
-  refresh:'<path d="M20 11a8 8 0 1 0-2.4 5.7"/><path d="M20 4v7h-7"/>',check:'<path d="M5 12.5 10 17 19 7"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',refresh:'<path d="M20 11a8 8 0 1 0-2.4 5.7"/><path d="M20 4v7h-7"/>',check:'<path d="M5 12.5 10 17 19 7"/>',
   warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
@@ -846,8 +846,8 @@ function renderPwWait(){
     <div class="lg"><img src="logo-color.png" alt="عنوان الرخام"><h1>قسم المشاريع</h1></div>
     <div class="box pwwait" style="text-align:center;padding:30px 18px">
       <span class="spin" style="width:44px;height:44px;border-width:3px;display:block;margin:4px auto 18px"></span>
-      <div style="font-size:16px">في انتظار موافقة المدير</div>
-      <div class="small muted" style="margin-top:6px;line-height:1.7">سيب الشاشة مفتوحة، هتدخل لوحدك أول ما يوافق</div>
+      <div style="font-size:16px">تم إرسال طلبك للمدير</div>
+      <div class="small muted" style="margin-top:6px;line-height:1.7">في انتظار الموافقة. سيب الشاشة مفتوحة، وهتدخل تلقائيًا أول ما يوافق.</div>
       <button class="btn ghost" data-act="pwCancel" style="margin-top:18px">إلغاء</button>
     </div>
     <div class="foot">شركة العنوان الصحيح للرخام والحجر · الرياض</div>
@@ -871,7 +871,7 @@ function renderLogin(msg){
     <div class="box">
     ${demo ? `<div class="warnbox" style="margin:0 0 14px">${ic('eye',18)}<div>نسخة معاينة ببيانات تجريبية. اختار تدخل بأي حساب.</div></div>
       ${users.map(([id,u])=>`<button class="it" data-act="demoLogin" data-id="${id}"><div class="avt" style="background:${u.role==='admin'?'var(--gold)':'var(--g)'}">${esc(initials(u.name))}</div><div class="grow"><b>${esc(u.name)}</b><span class="meta">${u.role==='admin'?'مدير المشاريع':'مندوب مبيعات'}</span></div></button>`).join('')}`
-    : `<div class="warnbox" style="margin:0 0 14px;background:#FFF6E0;border-color:#EBD9A6;color:#6b5414">${ic('refresh',18)}<div>التطبيق اتحدّث. اكتب اسم المستخدم واعمل كلمة مرور جديدة، وهتدخل أول ما المدير يوافق.</div></div>
+    : `<div class="warnbox" style="margin:0 0 14px;background:#FFF6E0;border-color:#EBD9A6;color:#6b5414">${ic('lock',18)}<div><b style="font-weight:500">تحديث أمني جديد</b><br>لحماية بيانات شغلك وحفظها ومزامنتها بأمان، أنشئ كلمة مرور جديدة. هتدخل للتطبيق أول ما المدير يوافق على طلبك.</div></div>
       <div class="fld" style="margin-top:0"><label>اسم المستخدم</label><input class="inp" id="lu" autocomplete="username" autocapitalize="off" dir="ltr" placeholder="مثال: toukhy"></div>
       <div class="fld"><label>كلمة المرور الجديدة</label><input class="inp" id="lp" type="password" autocomplete="new-password" dir="ltr"></div>
       <div class="err" id="lerr">${esc(msg||'')}</div>
