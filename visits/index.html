@@ -14,13 +14,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- الخط ما يوقفش ظهور الصفحة (بيظهر Arial لحظة وبعدين الخط) + مكتبات Firebase تبدأ تنزل فورًا -->
+<!-- الخط ما يوقفش ظهور الصفحة (بيظهر Arial لحظة وبعدين الخط) — من 11 ديسمبر مفيش مكتبات Firebase خالص، كله Supabase -->
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="preconnect" href="https://www.gstatic.com">
-<link rel="preconnect" href="https://firestore.googleapis.com">
-<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
-<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js">
-<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js">
+<link rel="preconnect" href="https://lyupqkvueqyybgdqmqdj.supabase.co">
 <style>
 :root{
   --g:#065A36;--g2:#0B7348;--g3:#DCEBE2;--g4:#F0F7F3;
@@ -322,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r47';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r48';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -542,8 +538,13 @@ window.SBSEC = {
   async signOut(){}
 };
 
+/* بديل صغير لمكتبة Firebase (اتشالت 11 ديسمبر): أجزاء Firestore القديمة جوه liveAPI مش بتتنادى خالص لأن كل حاجة على Supabase */
+const FB_STUB = (()=>{ const no=()=>{ throw new Error('Firestore اتشال — كل حاجة على Supabase'); };
+  const fsx=Object.assign(()=>({settings(){},collection:no,batch:no,disableNetwork:async()=>{},enableNetwork:async()=>{}}),
+    {FieldValue:{serverTimestamp:()=>'__SV__',arrayUnion:(...a)=>a},Timestamp:{fromMillis:v=>v}});
+  return {apps:[],initializeApp:()=>({}),firestore:fsx}; })();
 function liveAPI(){
-  firebase.initializeApp(FIREBASE_CONFIG);
+  const firebase = window.firebase || FB_STUB;
   const auth = window.SBAUTH, fs = firebase.firestore();
   // الآيفون (التطبيق المضاف للشاشة الرئيسية) ساعات بيعلّق اتصال Firestore المفتوح؛ الـ long polling أثبت وأسرع في أول تحميل
   try{ fs.settings({experimentalForceLongPolling:true, merge:true}); }catch(e){}
@@ -784,8 +785,6 @@ async function boot(){
   const DEMO = /[?&]demo(=|&|$)/.test(location.search);
   if(FIREBASE_CONFIG && !DEMO){
     try{
-      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-      await Promise.all([loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')]);
       Object.assign(API,liveAPI());
     }catch(e){ $('#app').innerHTML='<div class="empty" style="padding-top:30vh">مفيش اتصال بالإنترنت. افتح التطبيق تاني لما النت يرجع.</div>'; return; }
   } else Object.assign(API,demoAPI());
