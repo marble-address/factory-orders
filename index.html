@@ -450,7 +450,7 @@ body.scr .fab{pointer-events:none;opacity:.5}
   var FIXED_CODE='';
   var q = new URLSearchParams(location.search);
   var k = q.get('k') || '';
-  /* ---------- إشعارات الموبايل (Firebase) ---------- */
+  /* ---------- إشعارات الموبايل (Supabase Web Push) ---------- */
   (function () {
     if (FIXED_CODE || !k) return;   // شاشة التلفزيون مالهاش إشعارات
     var VAPID = 'BOMY-eQVTO9gtVSLuacCylROsY47hZqBeiMRxD94UwYVAYiWxJl-eN5fOzZMbUFjDU5kdqp9LdjtbRX7eRALf30';
@@ -478,21 +478,25 @@ body.scr .fab{pointer-events:none;opacity:.5}
       if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) setTimeout(function () { showBar('علشان الإشعارات تشتغل على الآيفون: افتح لينكك من Safari، ودوس مشاركة ⬆️، وبعدين «إضافة إلى الشاشة الرئيسية»، وافتح من الأيقونة.'); document.getElementById('pon').style.display = 'none'; }, 3000);
       return;
     }
-    function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
-    function getTok() { return messaging.getToken({ vapidKey: VAPID, serviceWorkerRegistration: swReg }).then(function (t) { if (t) { token = t; sendToken(); } return t; }); }
+    /* 11 ديسمبر: إشعارات Web Push من Supabase (من غير Firebase/جوجل) */
+    var PUB = 'BBwi2NP_-wwRqODUMFwOAInmNa2NjyJaNBSWG_hB4CA5JoT5-8eok5UqpJCeIY3aXJctgtVEa9z1NQtoPr9aZyk';
+    function b64u(x) { var p = '='.repeat((4 - x.length % 4) % 4), b = atob((x + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+    function getTok() {
+      var key = b64u(PUB);
+      return swReg.pushManager.getSubscription().then(function (s) {
+        if (s) { var k = s.options && s.options.applicationServerKey, a = k ? new Uint8Array(k) : null;
+          if (!a || a.length !== key.length || Array.prototype.some.call(a, function (x, i) { return x !== key[i]; })) return s.unsubscribe().then(function () { return null; }, function () { return null; }); }
+        return s;
+      }).then(function (s) { return s || swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }); })
+        .then(function (s) { token = JSON.stringify(s.toJSON()); sendToken(); return token; });
+    }
     navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {};
+      if (d.ma === 'push') return tell({ ma: 'push', title: d.title || '', body: d.body || '' });
       if (d.maOpen) return goOrder(d.maOpen);
-      if (d.messageType === 'notification-clicked') goOrder((d.data && d.data.wid) || '');
     });
-    load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js')
-      .then(function () { return load('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'); })
-      .then(function () {
-        firebase.initializeApp(FB);
-        messaging = firebase.messaging();
-        messaging.onMessage(function (p) { var n = (p && p.notification) || {}; tell({ ma: 'push', title: n.title || '', body: n.body || '' }); });
-        return navigator.serviceWorker.register('/factory-orders/firebase-messaging-sw.js', { scope: '/factory-orders/' });
-      })
+    navigator.serviceWorker.register('/factory-orders/firebase-messaging-sw.js', { scope: '/factory-orders/' })
+      .then(function () { return navigator.serviceWorker.ready; })
       .then(function (reg) {
         swReg = reg;
         if (Notification.permission === 'granted') getTok().catch(function (e) { console.log(e); });
