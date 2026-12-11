@@ -322,7 +322,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r45';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r46';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -420,7 +420,7 @@ const I = {
   edit:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/>',
   cam:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
   out:'<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/>',
-  check:'<path d="M5 12.5 10 17 19 7"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.4 5.7"/><path d="M20 4v7h-7"/>',check:'<path d="M5 12.5 10 17 19 7"/>',
   warn:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
@@ -809,7 +809,7 @@ async function boot(){
   const saveMe=me=>{ try{ localStorage.setItem('mv_last',JSON.stringify({me})); }catch(e){} };
   API.onAuth(async u=>{
     if(u && S.me && S.me.id===u.uid && !S.me.mustSetPw && !S._pre) return;   // نفس المستخدم (رجوع من الخلفية): متعيدش التحميل من الأول
-    if(!u){ S.me=null; S._pre=false; renderLogin(S._invErr?'اللينك ده اتستخدم قبل كده أو اتلغى. اطلب لينك جديد من المدير.':undefined); S._invErr=false; return; }
+    if(!u){ S.me=null; S._pre=false; if(pwWaitGet()){ renderPwWait(); return; } renderLogin(S._invErr?'اللينك ده اتستخدم قبل كده أو اتلغى. اطلب لينك جديد من المدير.':undefined); S._invErr=false; return; }
     const was=S._pre && S.me && S.me.id===u.uid ? S.me : null; S._pre=false; S._cuid=u.uid;
     try{
       const me = await API.get('users',u.uid);
@@ -832,6 +832,37 @@ async function boot(){
 }
 
 /* ================= الدخول ================= */
+/* طلب «كلمة مرور جديدة»: المندوب بيستنى هنا لحد ما المدير يوافق، وبعدها بيدخل لوحده */
+async function anonRpc(fn,body){
+  const r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>null); if(!r.ok) throw new Error((j&&j.message)||String(r.status)); return j;
+}
+let _pwT=null;
+function pwWaitGet(){ try{ const w=JSON.parse(localStorage.getItem('mv_pwreq')||'null'); if(w&&Date.now()-(w.t||0)>65*60e3){ localStorage.removeItem('mv_pwreq'); return null; } return w; }catch(e){ return null; } }
+function pwWaitClear(){ clearTimeout(_pwT); _pwT=null; try{ localStorage.removeItem('mv_pwreq'); }catch(e){} }
+function pwWaitStart(w){ try{ localStorage.setItem('mv_pwreq',JSON.stringify({...w,t:Date.now()})); }catch(e){} renderPwWait(); }
+function renderPwWait(){
+  $('#app').innerHTML=`<div class="login">
+    <div class="lg"><img src="logo-color.png" alt="عنوان الرخام"><h1>قسم المشاريع</h1></div>
+    <div class="box pwwait" style="text-align:center;padding:30px 18px">
+      <span class="spin" style="width:44px;height:44px;border-width:3px;display:block;margin:4px auto 18px"></span>
+      <div style="font-size:16px">في انتظار موافقة المدير</div>
+      <div class="small muted" style="margin-top:6px;line-height:1.7">سيب الشاشة مفتوحة، هتدخل لوحدك أول ما يوافق</div>
+      <button class="btn ghost" data-act="pwCancel" style="margin-top:18px">إلغاء</button>
+    </div>
+    <div class="foot">شركة العنوان الصحيح للرخام والحجر · الرياض</div>
+  </div>`;
+  pwPoll();
+}
+async function pwPoll(){
+  clearTimeout(_pwT); const w=pwWaitGet(); if(!w||!$('#app .pwwait')) return;
+  let st='pending'; try{ st=(await anonRpc('pw_poll',{p_id:w.id,p_poll:w.poll})||{}).status||'pending'; }catch(e){}
+  if(!$('#app .pwwait')) return;
+  if(st==='approved'){ pwWaitClear(); try{ await API.login(w.u,w.p); }catch(e){ renderLogin('اتوافق على طلبك. ادخل بكلمة المرور الجديدة.'); } return; }
+  if(st==='pending'){ _pwT=setTimeout(pwPoll,3000); return; }
+  pwWaitClear(); renderLogin(st==='rejected'?'المدير رفض الطلب. كلّمه وجرب تاني.':'الطلب انتهى. اكتب كلمة المرور تاني عشان تبعت طلب جديد.');
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&$('#app .pwwait')) pwPoll(); });
 function renderLogin(msg){
   const demo = API.mode==='demo';
   const users = demo ? Object.entries(API._db().users) : [];
@@ -840,11 +871,12 @@ function renderLogin(msg){
     <div class="box">
     ${demo ? `<div class="warnbox" style="margin:0 0 14px">${ic('eye',18)}<div>نسخة معاينة ببيانات تجريبية. اختار تدخل بأي حساب.</div></div>
       ${users.map(([id,u])=>`<button class="it" data-act="demoLogin" data-id="${id}"><div class="avt" style="background:${u.role==='admin'?'var(--gold)':'var(--g)'}">${esc(initials(u.name))}</div><div class="grow"><b>${esc(u.name)}</b><span class="meta">${u.role==='admin'?'مدير المشاريع':'مندوب مبيعات'}</span></div></button>`).join('')}`
-    : `<div class="fld" style="margin-top:0"><label>اسم المستخدم</label><input class="inp" id="lu" autocomplete="username" autocapitalize="off" dir="ltr" placeholder="مثال: toukhy"></div>
-      <div class="fld"><label>كلمة المرور</label><input class="inp" id="lp" type="password" autocomplete="current-password" dir="ltr"></div>
+    : `<div class="warnbox" style="margin:0 0 14px;background:#FFF6E0;border-color:#EBD9A6;color:#6b5414">${ic('refresh',18)}<div>التطبيق اتحدّث. اكتب اسم المستخدم واعمل كلمة مرور جديدة، وهتدخل أول ما المدير يوافق.</div></div>
+      <div class="fld" style="margin-top:0"><label>اسم المستخدم</label><input class="inp" id="lu" autocomplete="username" autocapitalize="off" dir="ltr" placeholder="مثال: toukhy"></div>
+      <div class="fld"><label>كلمة المرور الجديدة</label><input class="inp" id="lp" type="password" autocomplete="new-password" dir="ltr"></div>
       <div class="err" id="lerr">${esc(msg||'')}</div>
-      <div style="margin-top:16px"><button class="btn" data-act="login">دخول</button></div>
-      <div id="firstAdmin" class="hide" style="margin-top:12px"><button class="btn ghost" data-act="createAdmin">أول مرة؟ إنشاء حساب المدير بكلمة المرور دي</button></div>`}
+      <div style="margin-top:16px"><button class="btn" data-act="login">ادخل</button></div>
+      <div class="small muted" style="text-align:center;margin-top:12px">عندك كلمة مرور جديدة؟ ادخل بيها عادي</div>`}
     </div>
     <div class="foot">شركة العنوان الصحيح للرخام والحجر · الرياض</div>
   </div>`;
@@ -892,7 +924,7 @@ async function renderTab(){
       else if(S.tab==='mycust'&&myCustOn()) await repCustomers(m);
       else if(S.tab==='team') await adminTeam(m);
       else { S.tab='home'; await adminHome(m); }
-      if(S.tab==='home'){ const h=m.querySelector('.hello'); if(h) h.insertAdjacentHTML('afterend',secChips()); }
+      if(S.tab==='home'){ const h=m.querySelector('.hello'); if(h) h.insertAdjacentHTML('afterend',secChips()); pwBoxFill(m); }
       else if(S.tab!=='mycust'&&!(S.tab==='act'&&S.filt.actMine==='me')) m.insertAdjacentHTML('afterbegin',secChips());
     }
   }catch(e){ console.error(e); m.innerHTML=`<div class="empty">${ic('warn',34)}حصلت مشكلة في تحميل البيانات<br><small class="muted">${esc(e.message||e)}</small><br><br><button class="btn sm sec2" data-act="reload">حاول تاني</button></div>`; }
@@ -2106,8 +2138,8 @@ async function exportAct(){
 
 /* ================= الأحداث ================= */
 /* ================= التواصل: تعليقات + مهام + إشعارات + المتصلين ================= */
-const PUSH_PING_URL = 'https://script.google.com/macros/s/AKfycbwwLpCeemwhTNgxSYXhdY2hzD-Ctj3z8tH7QCjOllUV-cQmMk40OEqkfGVHadrhSS7fQA/exec';   // رابط سكربت إرسال الإشعارات (Apps Script)
-const VAPID_KEY = 'BCX34NOLVHbVoJ6ysPIiIhfBMotATsx42A96GGMY-ldgYKJw3p4O4ruVb5_zXOhyRSuQJLwUZ-nwLzalM6dnb_4';       // Web Push certificate من Firebase
+const PUSH_FN = SUPA_URL + '/functions/v1/visits-push';   // إرسال الإشعارات من Supabase (Web Push) — بدل سكربت جوجل من 11 ديسمبر
+const WEBPUSH_PUB = 'BCN6Di2vzosmJEdzY6HkQ9bOlB8BnuDK9ruHlZRmflkZRscIEZl_2eNVt9po6OpijwGHpXl43YAlQcQ03L461cM';   // المفتاح العام بتاع visits-push
 const ADMINS = 'ADMINS';    // مستلم الإشعار = كل المديرين
 const ONLINE_MS = 3*60*1000;
 
@@ -2125,7 +2157,7 @@ async function notify(toUid, title, body, extra={}){
     pingPush();
   }catch(e){ console.warn('notify',e); }
 }
-function pingPush(){ if(PUSH_PING_URL && API.mode!=='demo'){ try{ fetch(PUSH_PING_URL+'?t='+Date.now(),{mode:'no-cors'}).catch(()=>{}); }catch(e){} } }
+function pingPush(){ if(API.mode!=='demo'){ try{ fetch(PUSH_FN,{method:'POST',body:'{}'}).catch(()=>{}); }catch(e){} } }
 
 /* ---------- التعليقات ---------- */
 async function loadComments(c){
@@ -2253,6 +2285,7 @@ async function openNotif(id){
   closeSheet(true);
   if(x.kind==='taskDone' && isAdmin()){ S.taskF='done'; openTasksAdmin(); return; }
   if(x.kind==='locFix'){ locAsk(true); return; }
+  if(x.kind==='pwreq'){ if(isAdmin()) openPwSheet(x.reqId); return; }
   if(x.kind==='update'){ showUpdate(); return; }
   if(x.customerId) openCust(x.customerId);
 }
@@ -2292,7 +2325,7 @@ const isStandalone = () => window.matchMedia('(display-mode: standalone)').match
 /* كارت «فعّل الإشعارات» على الرئيسية — بيفضل ظاهر لحد ما الموبايل ده يتسجل للإشعارات */
 function pushOn(){
   if(TRACKER) return _np==='ok';
-  return !!(S.me&&S.me.notifOn&&pushSupported()&&Notification.permission==='granted');
+  return !!(S.me&&S.me.webPush&&pushSupported()&&Notification.permission==='granted');
 }
 function pushCard(){
   if(!S.me||S.viewAs||API.mode!=='live'||pushOn()) return '';
@@ -2312,42 +2345,84 @@ function pushState(){
   if(isIOS && !isStandalone()) return {html:`<div class="warnbox">${ic('bell',18)}<div><b style="font-weight:500">عشان الإشعارات توصلك على الآيفون:</b><br>افتح اللينك من Safari ← زرار المشاركة ← «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من الأيقونة الجديدة، وبعدين ارجع هنا وفعّل الإشعارات.</div></div>`};
   if(!pushSupported()) return {html:`<div class="warnbox">${ic('warn',18)}<div>المتصفح ده مش بيدعم الإشعارات. افتح التطبيق من Chrome أو Safari.</div></div>`};
   if(Notification.permission==='denied') return {html:`<div class="warnbox red">${ic('warn',18)}<div>الإشعارات مقفولة للتطبيق ده من إعدادات الموبايل. افتح الإعدادات ← الإشعارات ← «قسم المشاريع» وخليها مسموحة.</div></div>`};
-  if(Notification.permission==='granted' && S.me && S.me.notifOn) return {html:`<div class="card row" style="padding:10px 12px">${ic('bell',18)}<div class="grow small">الإشعارات شغالة على الموبايل ده ✓</div><button class="btn sm ghost" data-act="enablePush">تحديث</button></div>`};
+  if(Notification.permission==='granted' && S.me && S.me.webPush) return {html:`<div class="card row" style="padding:10px 12px">${ic('bell',18)}<div class="grow small">الإشعارات شغالة على الموبايل ده ✓</div><button class="btn sm ghost" data-act="enablePush">تحديث</button></div>`};
   return {html:`<button class="cta" data-act="enablePush" style="margin-top:12px"><div class="ic">${ic('bell',24)}</div><div class="grow"><b>فعّل الإشعارات</b><small>توصلك التعليقات والمهام حتى والتطبيق مقفول</small></div></button>`};
 }
-let _msg=null, _swReg=null;
-async function initMessaging(){
+let _swReg=null;
+/* Web Push عادي (من غير Firebase): الاشتراك بيتحفظ في Supabase ودالة visits-push بتبعت */
+const b64u=x=>{ const p='='.repeat((4-x.length%4)%4); const b=atob((x+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(b,c=>c.charCodeAt(0)); };
+async function swReg(){
+  if(_swReg) return _swReg;
+  _swReg=await navigator.serviceWorker.register('sw.js',{scope:'./'});
+  try{ await _swReg.update(); }catch(e){}
+  return _swReg;
+}
+async function webSub(){
   if(BETA) throw new Error('الإشعارات مقفولة في النسخة التجريبية');
-  if(_msg) return _msg;
-  if(!window.firebase || !firebase.messaging) await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
-  _swReg = await navigator.serviceWorker.register('sw.js',{scope:'./'});
-  _msg = firebase.messaging();
-  _msg.onMessage(p=>{ const n=(p&&p.notification)||{}; toast((n.title||'إشعار جديد')+(n.body?' · '+n.body:''),4500); refreshBell(); });
-  return _msg;
+  await swReg(); const reg=await navigator.serviceWorker.ready;
+  const key=b64u(WEBPUSH_PUB);
+  let sub=await reg.pushManager.getSubscription();
+  if(sub){ const k=sub.options&&sub.options.applicationServerKey; const a=k?new Uint8Array(k):null;
+    if(!a||a.length!==key.length||a.some((x,i)=>x!==key[i])){ await sub.unsubscribe().catch(()=>{}); sub=null; } }   // اشتراك Firebase القديم → جديد
+  if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  await API.rpc('push_subscribe',{p_sub:sub.toJSON(),p_ua:navigator.userAgent});
+  S.me.notifOn=true; S.me.webPush=true;
+  return sub;
 }
 async function enablePush(btn){
   if(TRACKER){ if(btn) btn.disabled=true; await nativePush(true,true); toast(_np==='ok'?'تمام، الإشعارات اشتغلت ✓':_np==='old'?'نزّل آخر نسخة من تطبيق الأندرويد':'لازم تسمح بالإشعارات'); if($('#ov')){ closeSheet(true); openBell(); } else renderTab(); return; }
   if(API.mode==='demo'){ toast('في النسخة الحقيقية بس'); return; }
-  if(!VAPID_KEY){ toast('الإشعارات لسه بتتجهز'); return; }
   if(isIOS && !isStandalone()){ toast('ضيف التطبيق للشاشة الرئيسية الأول'); return; }
+  if(!pushSupported()){ toast('المتصفح ده مش بيدعم الإشعارات'); return; }
   if(btn) btn.disabled=true;
   try{
     const p = await Notification.requestPermission();
     if(p!=='granted'){ toast('لازم تسمح بالإشعارات'); if(btn) btn.disabled=false; return; }
-    const m = await initMessaging();
-    const tok = await m.getToken({vapidKey:VAPID_KEY, serviceWorkerRegistration:_swReg});
-    if(!tok) throw new Error('مفيش توكن');
-    await API.addToken(S.me.id, tok);
-    S.me.notifOn=true;
+    await webSub();
     toast('تمام، الإشعارات اشتغلت ✓');
     if($('#ov')){ closeSheet(true); openBell(); } else renderTab();
   }catch(e){ console.error(e); toast('مقدرش أفعّل الإشعارات: '+(e.message||e),4000); if(btn) btn.disabled=false; }
 }
 async function silentPushRefresh(){
-  try{ if(API.mode==='demo'||!VAPID_KEY||!pushSupported()||Notification.permission!=='granted') return;
-    const m=await initMessaging(); const tok=await m.getToken({vapidKey:VAPID_KEY, serviceWorkerRegistration:_swReg});
-    if(tok && !(S.me.fcmTokens||[]).includes(tok)){ await API.addToken(S.me.id,tok); S.me.notifOn=true; }
+  try{ if(API.mode==='demo'||!pushSupported()||Notification.permission!=='granted') return;
+    const was=S.me&&S.me.webPush; await webSub(); if(!was&&S.tab==='home'&&!$('#ov')) renderTab();
   }catch(e){ console.warn('push refresh',e); }
+}
+/* الضغط على إشعار والتطبيق مفتوح: الـ service worker بيبعت الرابط هنا */
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{
+  const u=e.data&&e.data.nav; if(!u||!S.me) return;
+  try{ const q=new URL(u).searchParams; if(q.get('pwreq')) openPwSheet(q.get('pwreq')); else if(q.get('c')) openCust(q.get('c')); }catch(_){}
+});
+
+/* ---------- طلبات «كلمة مرور جديدة» — المدير بيوافق بضغطة (11 ديسمبر) ---------- */
+async function pwList(){ if(!isAdmin()||API.mode!=='live') return []; try{ return (await API.rpc('pw_list',{}))||[]; }catch(e){ return []; } }
+function pwCardHtml(r){
+  const sc=secById(r.section||'rp');
+  return `<div class="card pwq" style="padding:14px;margin-top:12px"><div class="row" style="gap:10px;align-items:center"><div class="avt" style="background:var(--g)">${esc(initials(r.name||''))}</div><div class="grow"><div style="font-size:15px">${esc(r.name||r.uname)}</div><div class="small muted">${esc(sc.name+(sc.city?' '+sc.city:''))} · طلب دخول ${esc(ago(r.at))}</div></div></div>
+  <div class="row" style="gap:8px;margin-top:14px"><button class="btn" style="flex:2" data-act="pwOk" data-id="${r.id}">${ic('check',18)} موافق</button><button class="btn ghost" style="flex:1;color:var(--red)" data-act="pwNo" data-id="${r.id}">رفض</button></div></div>`;
+}
+async function pwBoxFill(m){
+  if(!isAdmin()||S.viewAs||PV.real||API.mode!=='live'||S.tab!=='home') return;
+  const l=await pwList(); const host=m&&m.isConnected?m:$('#main'); if(!host) return;
+  let box=host.querySelector('#pwBox');
+  if(!l.length){ if(box) box.remove(); return; }
+  if(!box){ box=document.createElement('div'); box.id='pwBox'; host.prepend(box); }
+  box.innerHTML=l.map(pwCardHtml).join('');
+}
+async function openPwSheet(id){
+  const r=(await pwList()).find(x=>x.id===id);
+  if(!r){ toast('الطلب ده اتعامل معاه أو انتهى'); return; }
+  sheet('طلب دخول',pwCardHtml(r));
+}
+async function pwDecide(btn,id,ok){
+  const box=btn.closest('.pwq'); box&&box.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{
+    const r=await API.rpc('pw_decide',{p_id:id,p_ok:ok});
+    if(r&&r.ok) toast(ok?`تمام، ${r.name||''} هيدخل دلوقتي ✓`:'اترفض الطلب');
+    else toast(r&&r.err==='expired'?'الطلب ده انتهى':'الطلب ده اتعامل معاه قبل كده');
+  }catch(e){ toast('مقدرش: '+(e.message||e),4000); box&&box.querySelectorAll('button').forEach(b=>b.disabled=false); return; }
+  if(box&&box.closest('#ov')) closeSheet(true);
+  pwBoxFill();
 }
 
 /* ---------- المتصلين ---------- */
@@ -2371,7 +2446,7 @@ function onRemoteChange(p){
     if(S.tab==='map'&&S._map&&S.mapRep==='all'&&S.mapDay===today()){ clearTimeout(_rtMap); _rtMap=setTimeout(async()=>{ try{ S._live=await liveLocs(true); drawLive(false); }catch(e){} },1500); return; }
     if(col==='track') return;
   }
-  if(col==='notifs'){ API.clearCache('notifs'); refreshBell(); }
+  if(col==='notifs'){ API.clearCache('notifs'); refreshBell(); pwBoxFill(); }
   _rtCols.add(col); clearTimeout(_rtT);
   _rtT=setTimeout(()=>{ const cs=[..._rtCols]; _rtCols.clear(); cs.forEach(c=>API.clearCache(c)); if(S.tab==='map'&&S._map&&cs.includes('visits')){ renderTab(); return; } softRefresh(); },800);
 }
@@ -2389,13 +2464,14 @@ async function refreshOnline(){
 function openOnline(){
   const list=S.users.filter(u=>u.id!==S.me.id&&u.active!==false&&!u.test).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0));
   sheet('مين متصل',`<div style="margin-top:10px">${list.map(u=>{ const on=u.lastSeen&&Date.now()-u.lastSeen<ONLINE_MS;
-    return `<div class="it" style="cursor:default"><div class="avt" style="background:${u.role==='admin'?'var(--gold)':repColor(u.id)}">${esc(initials(u.name))}</div><div class="grow"><b>${esc(u.name)}</b><span class="meta">${u.role==='admin'?esc(u.title||'مدير')+' · ':''}${on?'متصل دلوقتي':u.lastSeen?'آخر ظهور '+ago(u.lastSeen):'لسه ما دخلش التطبيق'}${u.notifOn?' · الإشعارات شغالة':''}</span></div><span class="dot ${on?'on':''}"></span></div>`; }).join('')}</div>
+    return `<div class="it" style="cursor:default"><div class="avt" style="background:${u.role==='admin'?'var(--gold)':repColor(u.id)}">${esc(initials(u.name))}</div><div class="grow"><b>${esc(u.name)}</b><span class="meta">${u.role==='admin'?esc(u.title||'مدير')+' · ':''}${on?'متصل دلوقتي':u.lastSeen?'آخر ظهور '+ago(u.lastSeen):'لسه ما دخلش التطبيق'}${u.webPush?' · الإشعارات شغالة':''}</span></div><span class="dot ${on?'on':''}"></span></div>`; }).join('')}</div>
     <div class="small muted" style="margin-top:10px">«متصل» يعني فاتح التطبيق خلال آخر 3 دقايق.</div>`);
 }
 
 /* ---------- فتح من إشعار (?c=العميل) ---------- */
 function handleDeepLink(){
-  const q=new URLSearchParams(location.search); const c=q.get('c');
+  const q=new URLSearchParams(location.search); const c=q.get('c'), pr=q.get('pwreq');
+  if(pr){ history.replaceState(null,'',location.pathname); if(isAdmin()) setTimeout(()=>openPwSheet(pr),300); return; }
   if(c){ history.replaceState(null,'',location.pathname); setTimeout(()=>openCust(c),300); }
 }
 
@@ -2514,7 +2590,7 @@ function locCard(rs){
   const bad=us.filter(u=>u.locPerm==='off'||u.locPerm==='ask');
   return `<div class="sec" style="margin-top:4px"><h3>حالة الموقع والإشعارات عند المناديب</h3></div>${bad.length?`<button class="btn" data-act="locNudge" style="margin-bottom:8px;background:var(--red)">${ic('bell',17)} ابعت «فعّل الموقع» للي مقفول عندهم (${bad.length})</button>`:''}<div class="card lpc">${us.slice().sort((a,b)=>ord(a)-ord(b)).map(u=>{
     const st=L[u.locPerm]; const seen=u.locAt||u.lastSeen;
-    return `<div class="r"><div class="n">${esc(u.name)}<div class="dv">${u.locPerm?(DV[u.device]||'—')+(seen?' · آخر فتح '+fWhen(seen):''):'—'} · ${(u.fcmTokens||[]).length?'<span style="color:var(--g)">الإشعارات شغالة</span>':'<span style="color:var(--red)">الإشعارات مقفولة</span>'}</div></div><span class="s ${st?st[0]:'unk'}">${st?st[1]:'لسه ما فتحش التطبيق'}</span></div>`; }).join('')}</div>`;
+    return `<div class="r"><div class="n">${esc(u.name)}<div class="dv">${u.locPerm?(DV[u.device]||'—')+(seen?' · آخر فتح '+fWhen(seen):''):'—'} · ${u.webPush?'<span style="color:var(--g)">الإشعارات شغالة</span>':'<span style="color:var(--red)">الإشعارات مقفولة</span>'}</div></div><span class="s ${st?st[0]:'unk'}">${st?st[1]:'لسه ما فتحش التطبيق'}</span></div>`; }).join('')}</div>`;
 }
 function attStrip(a){
   if(!a||!a.inAt) return `<div class="att0"><div class="ai">${ic('finger',19)}</div><div class="grow"><b>ابدأ دوامك</b><small>اضغط للبصمة وتسجيل موقعك</small></div><button class="attb" data-act="attIn">بصمة</button></div>`;
@@ -2792,8 +2868,21 @@ document.addEventListener('click',async e=>{
     case 'login': {
       const u=$('#lu').value.trim(), p=$('#lp').value; if(!u||!p){ $('#lerr').textContent='اكتب اسم المستخدم وكلمة المرور'; return; }
       t.disabled=true; t.innerHTML='<span class="spin" style="border-color:rgba(255,255,255,.3);border-top-color:#fff"></span>';
-      try{ await API.login(u,p); }catch(err){ t.disabled=false; t.textContent='دخول'; $('#lerr').textContent='اسم المستخدم أو كلمة المرور غلط'; if(u.toLowerCase()===ADMIN_USERNAME) $('#firstAdmin').classList.remove('hide'); }
+      const back=m=>{ t.disabled=false; t.textContent='ادخل'; $('#lerr').textContent=m; };
+      try{ await API.login(u,p); }catch(err){
+        if(API.mode!=='live'){ back('اسم المستخدم أو كلمة المرور غلط'); break; }
+        if(err&&err.code==='auth/network'){ back('مفيش اتصال بالإنترنت، حاول تاني'); break; }
+        // كلمة مرور جديدة → طلب موافقة من المدير
+        if(p.length<6){ back('كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل'); break; }
+        try{ const r=await anonRpc('pw_request',{p_user:u,p_pw:p});
+          if(r&&r.ok){ pwWaitStart({u,p,id:r.id,poll:r.poll}); break; }
+          back(r&&r.err==='notfound'?'اسم المستخدم غلط':r&&r.err==='wait'?'استنى ثواني وجرب تاني':'حصلت مشكلة، حاول تاني');
+        }catch(e){ back('مفيش اتصال بالإنترنت، حاول تاني'); }
+      }
       break; }
+    case 'pwCancel': { const w=pwWaitGet(); pwWaitClear(); if(w) anonRpc('pw_cancel',{p_id:w.id,p_poll:w.poll}).catch(()=>{}); renderLogin(); break; }
+    case 'pwOk': pwDecide(t,d.id,true); break;
+    case 'pwNo': pwDecide(t,d.id,false); break;
     case 'createAdmin': { const p=$('#lp').value; if(p.length<6){ $('#lerr').textContent='كلمة المرور لازم تكون 6 حروف أو أرقام على الأقل'; return; }
       try{ await API.createAdmin(p); }catch(err){ $('#lerr').textContent= err.code==='auth/email-already-in-use'?'حساب المدير موجود بالفعل. اتأكد من كلمة المرور.':'مشكلة: '+(err.message||err); } break; }
     case 'demoLogin': API.login(d.id); break;
