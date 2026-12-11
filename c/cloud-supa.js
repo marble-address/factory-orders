@@ -99,8 +99,11 @@ async function getData() {
 let lastPoke = 0;
 function poke() { if (Date.now() - lastPoke < 20000) return; lastPoke = Date.now(); server('cloudPoke', []).catch(() => {}); }
 
+/* (11 ديسمبر) دوال السيرفر دي فاضية (بترجع قيمة ثابتة) — نرد عليها هنا من غير ما نروح للسيرفر */
+const NOOP = { appAnnPopup: null, appAnnSeen: true, appWelcomeSeen: true, appFlush: true, appNotificationDeliveryNotice: null, appPresence: { on: [], off: [] } };
 const api = {
   call(fn, args) {
+    if (Object.prototype.hasOwnProperty.call(NOOP, fn)) return Promise.resolve(JSON.parse(JSON.stringify(NOOP[fn])));
     if (fn === 'appGetData') return (args && args[0] && args[0] !== K) ? server(fn, args) : getData(); // «جرّب كـ» من السيرفر
     const undo = fn === 'appQuick' ? optimistic(args && args[3]) : null;
     return server(fn, args).then((res) => {
