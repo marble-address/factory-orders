@@ -318,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r52';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r53';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -2742,6 +2742,8 @@ async function nativePush(ask,force){
   }catch(e){ const m=String(e&&e.message||e); _np=/not implemented|pushToken/i.test(m)?'old':'err'; console.warn('push',m); }
   if(S.tab==='home') softRefresh();
 }
+/* (11 ديسمبر) مفتاح خاص بالموبايل لتطبيق الأندرويد — عشان التتبع والإشعارات في الخلفية يفضلوا شغالين من غير توكن الدخول */
+async function devKey(){ const k='mv_devkey_'+S.me.id; let v=null; try{ v=localStorage.getItem(k); }catch(e){} if(v) return v; try{ v=await API.rpc('dev_key_new',{p_ua:navigator.userAgent}); if(typeof v==='string' && v){ try{ localStorage.setItem(k,v); }catch(e){} return v; } }catch(e){ console.warn('devkey',e); } return ''; }
 async function trackerStart(open){
   if(!TRACKER||!trkOn()) return;
   try{
@@ -2750,7 +2752,7 @@ async function trackerStart(open){
     let co=false; try{ const a=await attGet(S.me.id,today()); co=!!(a&&attOut(a)); }catch(e){}
     await nCall('Tracker','start',{uid:S.me.id,name:S.me.name||'',section:secOf(S.me),apiKey:FIREBASE_CONFIG.apiKey,projectId:FIREBASE_CONFIG.projectId,
       refreshToken:u.refreshToken||'',idToken:idTok||'',idExp:Date.now()+50*60e3,open:!!open,checkedOut:co,
-      sbUrl:API.backend==='supa'?SUPA_URL:'',sbKey:API.backend==='supa'?SUPA_KEY:''});
+      sbUrl:API.backend==='supa'?SUPA_URL:'',sbKey:API.backend==='supa'?SUPA_KEY:'',devKey:API.backend==='supa'?await devKey():''});
   }catch(e){ console.warn('tracker',e); }
 }
 
