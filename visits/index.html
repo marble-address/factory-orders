@@ -318,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r51';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r52';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -649,7 +649,7 @@ function liveAPI(){
   const settleS=(p,ms=5000)=>Promise.race([p.then(()=>true), sleep(ms).then(()=>false)]);
   /* تجميع القراءات: كل الطلبات اللي بتطلع في نفس اللحظة بتتبعت في طلب واحد (fs_batch) */
   let BQ=[], BT=null, BOFF=false;
-  const batchOn=()=>{ try{ return !BOFF && S.me && S.me.username==='mahmoud'; }catch(e){ return false; } };
+  const batchOn=()=>!BOFF;
   const resOne=(req,v)=> req.id!=null ? (v?[v]:[]) : (v||[]);
   const qOne=async it=>{ try{ it.res(resOne(it.req, it.req.id!=null ? await rpc('fs_get',{p_col:it.req.c,p_id:it.req.id}) : await rpc('fs_query',{p_col:it.req.c,p_filters:it.req.f}))); }catch(e){ it.rej(e); } };
   const flushB=async()=>{
