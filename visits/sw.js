@@ -1,7 +1,26 @@
-/* Service worker — إشعارات «قسم المشاريع» */
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
-firebase.initializeApp({ apiKey: 'AIzaSyChKkqG2ZVl5K0OUzcJaLRJxcuBL8wKuKY', authDomain: 'marble-visits.firebaseapp.com', projectId: 'marble-visits',
-  storageBucket: 'marble-visits.firebasestorage.app', messagingSenderId: '207433167105', appId: '1:207433167105:web:a7bf86ff145974c22e6b00' });
-firebase.messaging();
-// الضغط على الإشعار بيفتح الرابط اللي في webpush.fcm_options.link (Firebase بيتعامل معاه)
+/* Service worker — إشعارات «قسم المشاريع» (Web Push عادي من Supabase — من 11 ديسمبر 2026، من غير Firebase) */
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'قسم المشاريع', {
+    body: d.body || '',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    tag: d.tag || undefined,
+    data: { url: d.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    for (const w of ws) {
+      if (w.url.indexOf('/visits/') >= 0) { w.postMessage({ nav: url }); return w.focus(); }
+    }
+    return self.clients.openWindow(url);
+  }));
+});
