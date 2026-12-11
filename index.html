@@ -1484,7 +1484,7 @@ async function vidUpload(f,row){
   if(typeof row==='number'&&row>=TMPROW) throw new Error('الطلب لسه بيتسجّل، استنى ثواني');
   const ty=String(f.type||'').split(';')[0].trim()||'video/mp4';
   const sg=await call('appSignUpload',BOOT.k,row,ty,String(f.size));
-  const pr=await fetch(sg.url,{method:'PUT',headers:{'Content-Type':ty,'x-upsert':'true'},body:f});
+  const pr=await fetch(sg.url,{method:'PUT',headers:{'Content-Type':ty,'x-upsert':'true','cache-control':'max-age=31536000'},body:f});
   if(!pr.ok) throw new Error('الفيديو ما اترفعش ('+pr.status+') — جرّب تاني');
   return {id:sg.id,type:'video'};
   const CH=3*1024*1024, mime=/^video\/(mp4|quicktime|webm|3gpp)$/.test(f.type)?f.type:'video/mp4';
@@ -3760,7 +3760,7 @@ function bgPaint(){ try{ qPaint(true); }catch(e){} }
 function bgNet(e){ const m=String((e&&e.message)||e||''); return !navigator.onLine || /fetch|network|timeout|abort|load failed|failed|ما ردّش|النت|اتصال|offline|50[0-9]|بيتسجّل|quota|Service invoked too many/i.test(m); }
 function bgB64(b){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>{ const s=String(r.result); res(s.slice(s.indexOf(',')+1)); }; r.onerror=()=>rej(new Error('تعذّر قراءة الفيديو')); r.readAsDataURL(b); }); }
 async function bgVid(f,row,k){
-  { const ty=String(f.type||'').split(';')[0].trim()||'video/mp4'; const sg=await call('appSignUpload',k,row,ty,String(f.size)); const pr=await fetch(sg.url,{method:'PUT',headers:{'Content-Type':ty,'x-upsert':'true'},body:f}); if(!pr.ok) throw new Error('timeout'); return {id:sg.id,type:'video'}; }
+  { const ty=String(f.type||'').split(';')[0].trim()||'video/mp4'; const sg=await call('appSignUpload',k,row,ty,String(f.size)); const pr=await fetch(sg.url,{method:'PUT',headers:{'Content-Type':ty,'x-upsert':'true','cache-control':'max-age=31536000'},body:f}); if(!pr.ok) throw new Error('timeout'); return {id:sg.id,type:'video'}; }
   let base=String(f.type||'').split(';')[0].trim(); if(base==='video/x-matroska') base='video/webm';
   const CH=3*1024*1024, mime=/^video\/(mp4|quicktime|webm|3gpp)$/.test(base)?base:'video/mp4';
   let parts=['{"fn":"appStageLoadFile","args":[',JSON.stringify(k),',',JSON.stringify(row),',"data:'+mime+';base64,'];
@@ -4002,7 +4002,48 @@ function ldGal(){
 })();
 
 </script>
-<script>if (BOOT) Promise.resolve().then(startFactoryApp);</script></body>
+<script>if (BOOT) Promise.resolve().then(startFactoryApp);</script><script>
+/* ---------- 11 ديسمبر: رفع مباشر للصور من الموبايل للمخزن + عارض صور وفيديو جوه التطبيق ---------- */
+(function(){
+  const _call=call, SIG={appStageOrderAttachment:1,appStageLoadFile:1};
+  function d2b(d){ const m=/^data:([^;,]+)?(;base64)?,([\s\S]*)$/.exec(String(d||'')); if(!m||!m[2]) return null; const s=atob(m[3]), a=new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return new Blob([a],{type:m[1]||'application/octet-stream'}); }
+  call=function(fn,...a){
+    if(SIG[fn]){
+      let b=null; try{ b=d2b(fn==='appStageOrderAttachment'?a[1]:a[2]); }catch(e){ b=null; }
+      if(b&&b.size){
+        const load=fn==='appStageLoadFile', row=load?a[1]:'';
+        return _call('appSignFile',a[0],load?'load':'orders',row,b.type)
+          .then(sg=>fetch(sg.url,{method:'PUT',headers:{'Content-Type':b.type,'x-upsert':'true','cache-control':'max-age=31536000'},body:b})
+            .then(r=>{ if(!r.ok) throw new Error('up '+r.status); return load?{id:sg.id,type:/^video/.test(b.type)?'video':'photo'}:sg.id; }))
+          .catch(()=>_call(fn,...a));
+      }
+    }
+    return _call(fn,...a);
+  };
+  try{ document.head.insertAdjacentHTML('beforeend','<style>#mvw{position:fixed;inset:0;z-index:99;background:#000;display:flex;flex-direction:column}#mvw .mh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:#065A36;color:#fff;font-size:15px;font-family:Arial,sans-serif}#mvw .mh button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:16px}#mvw .mb{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pinch-zoom}#mvw .mb img,#mvw .mb video{max-width:100%;max-height:100%;object-fit:contain}</style>'); }catch(e){}
+  function mvClose(fromPop){ const w=document.getElementById('mvw'); if(!w) return; const v=w.querySelector('video'); if(v){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} } w.remove(); if(!fromPop){ try{ if(history.state&&history.state.mv) history.back(); }catch(e){} } }
+  window.mvClose=mvClose;
+  window.addEventListener('popstate',()=>mvClose(true));
+  function mvOpen(u,p,vid){
+    mvClose(true); const w=document.createElement('div'); w.id='mvw';
+    w.innerHTML='<div class="mh"><span>'+(vid?'🎥 فيديو':'📷 صورة')+'</span><button type="button" aria-label="إغلاق" onclick="mvClose()">✕</button></div><div class="mb"></div>';
+    document.body.appendChild(w); try{ history.pushState({mv:1},''); }catch(e){}
+    const b=w.querySelector('.mb');
+    if(vid){ b.innerHTML='<video controls autoplay playsinline preload="metadata"></video>'; const v=b.querySelector('video'); v.src=u; v.play().catch(()=>{}); return; }
+    const t=window.SBF.replace('/object/public/','/render/image/public/')+p+'?width=400&resize=contain&quality=60';
+    b.innerHTML='<img alt="" style="filter:blur(1px)">'; const im=b.querySelector('img'); im.src=t;
+    const f=new Image(); f.onload=()=>{ if(im.isConnected){ im.src=u; im.style.filter='none'; } }; f.src=u;
+  }
+  document.addEventListener('click',function(e){
+    const a=e.target&&e.target.closest?e.target.closest('a[href]'):null; if(!a||!window.SBF) return;
+    const u=a.getAttribute('href')||''; if(u.indexOf(window.SBF)!==0) return;
+    const p=u.slice(window.SBF.length), vid=/\.(mp4|mov|webm|3gp|m4v)$/i.test(p), img=/\.(jpe?g|png|webp)$/i.test(p);
+    if(!vid&&!img) return;
+    e.preventDefault(); e.stopPropagation(); mvOpen(u,p,vid);
+  },true);
+})();
+</script>
+</body>
 </html>
 
 
