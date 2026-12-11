@@ -1,0 +1,4 @@
+-- «قسم المشاريع» — 11 ديسمبر 2026 (اتنفذ في SQL Editor)
+-- (1) إشعارات Web Push من Supabase (push_subs + push_subscribe + push_claim + trigger notifs_push → دالة visits-push)
+-- (2) طلب كلمة مرور جديدة من شاشة الدخول + موافقة المدير (pw_reqs + pw_request/pw_poll/pw_cancel/pw_list/pw_decide)
+-- النص الكامل للدوال في قاعدة البيانات نفسها: select pg_get_functiondef('public.pw_request'::regproc) إلخ
