@@ -318,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r49';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r50';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -1201,7 +1201,7 @@ function actCalls(){
 }
 
 /* ===== الرئيسية الجديدة «تقرير المناديب» (12/10) — على شاشة محمود بس للتجربة، وبعد موافقته تتفتح لأحمد كامل والعزوني ===== */
-const rptHomeOn = () => isAdmin() && !S.viewAs && isOwner();
+const rptHomeOn = () => isAdmin() && !S.viewAs;
 const RP_PERIODS=[['today','اليوم'],['week','الأسبوع'],['month','الشهر'],['prevmonth','الشهر الماضي']];
 async function reportHome(m){
   const p=S.rpP||(S.rpP='month'); const [a,b,lbl]=periodRange(p);
@@ -3088,6 +3088,97 @@ boot();
     };
     w.__dp=true; API.add=w; clearInterval(iv);
   },250);
+})();
+</script>
+<script>
+/* r50 (11 ديسمبر): تقرير المندوب المعتمد — فترة من/إلى + البصمة + رسم الزيارات باليوم + طباعة/PDF */
+(function(){
+  try{ RP_PERIODS.push(['custom','من–إلى']); }catch(e){}
+  const _pr=periodRange;
+  periodRange=function(p){
+    if(p==='custom'&&S.rpFrom){ const a=+new Date(S.rpFrom+'T00:00:00'), b=+new Date((S.rpTo||S.rpFrom)+'T00:00:00')+DAY;
+      return [a,b,'من '+fDate(a)+' إلى '+fDate(b-DAY)]; }
+    return _pr(p);
+  };
+  document.addEventListener('click',function(e){
+    const t=e.target.closest('[data-act="rpP"][data-v="custom"],[data-act="rpCustGo"],[data-act="rpPrint"]'); if(!t) return;
+    e.stopPropagation(); e.preventDefault();
+    if(t.dataset.act==='rpP'){
+      const td=today(), f=S.rpFrom||ymd(Date.now()-6*DAY), to=S.rpTo||td;
+      sheet('اختار الفترة',`<label class="small muted">من</label><input type="date" id="rpF" value="${f}" max="${td}" style="width:100%;margin:4px 0 12px"><label class="small muted">إلى</label><input type="date" id="rpT" value="${to}" max="${td}" style="width:100%;margin-top:4px">`,`<button class="btn" data-act="rpCustGo" style="width:100%">عرض</button>`);
+    } else if(t.dataset.act==='rpCustGo'){
+      let f=($('#rpF')||{}).value, to=($('#rpT')||{}).value; if(!f) return; if(!to||to<f) to=f;
+      S.rpFrom=f; S.rpTo=to; S.rpP='custom'; S.period='custom'; closeSheet(true); renderTab();
+    } else rpPrint(t.dataset.id);
+  },true);
+
+  function dayKey(t){ return ymd(t); }
+  function chartH(vv){
+    const [a,b]=periodRange(S.rpP||'month'); const end=Math.min(b,startOfDay()+DAY);
+    const days=[]; for(let t=startOfDay(a);t<end&&days.length<62;t+=DAY) days.push(dayKey(t));
+    if(!days.length) return '';
+    const cnt={}; vv.forEach(v=>{ const k=dayKey(v.createdAt); cnt[k]=(cnt[k]||0)+1; });
+    const mx=Math.max(1,...days.map(d=>cnt[d]||0));
+    return `<div class="card" style="margin-bottom:12px"><b style="font-weight:500">الزيارات باليوم</b>
+      <div style="display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:10px;direction:ltr">${days.map(d=>{ const n=cnt[d]||0, fri=new Date(d+'T12:00:00').getDay()===5;
+        return `<div title="${d}: ${n}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%"><small style="font-size:9px;color:var(--mut)">${n||''}</small><div style="width:100%;border-radius:3px 3px 0 0;height:${n?Math.max(6,n/mx*70):2}px;background:${n?'var(--g)':fri?'transparent':'#e3e3e3'}"></div></div>`; }).join('')}</div>
+      <div style="display:flex;justify-content:space-between;direction:ltr" class="small muted"><span>${fDate(+new Date(days[0]+'T12:00:00'))}</span><span>${fDate(+new Date(days[days.length-1]+'T12:00:00'))}</span></div></div>`;
+  }
+  async function attOf(id){
+    const [a,b]=periodRange(S.rpP||'month'); const fa=ymd(a), fb=ymd(Math.min(b,Date.now()+DAY)-1);
+    const l=await API.query('attendance',[['uid','==',id]],{swr:true}).catch(()=>[]);
+    return l.filter(x=>x.day>=fa&&x.day<=fb).sort((x,y)=>x.day<y.day?-1:1);
+  }
+  function attH(l){
+    if(!l.length) return `<div class="card small muted" style="margin-bottom:12px">مفيش بصمة في الفترة دي</div>`;
+    let tot=0, autoN=0; l.forEach(x=>{ const o=attOut(x); if(o){ tot+=o.t-x.inAt; if(o.auto) autoN++; } });
+    const avgIn=l.reduce((s,x)=>{ const d=new Date(x.inAt); return s+d.getHours()*60+d.getMinutes(); },0)/l.length;
+    const hh=Math.floor(avgIn/60), mm=Math.round(avgIn%60);
+    return `<div class="card" style="margin-bottom:12px"><b style="font-weight:500">البصمة</b>
+      <div class="rh-m" style="margin-top:8px"><div><small class="muted">أيام حضور</small><b style="display:block;font-size:20px;font-weight:500;color:var(--g)">${l.length}</b></div><div><small class="muted">متوسط الحضور</small><b style="display:block;font-size:20px;font-weight:500;color:var(--g)" dir="ltr">${hh}:${String(mm).padStart(2,'0')}</b></div><div><small class="muted">إجمالي الدوام</small><b style="display:block;font-size:16px;font-weight:500;color:var(--g)">${hm(tot)}</b></div><div><small class="muted">انصراف تلقائي</small><b style="display:block;font-size:20px;font-weight:500;color:${autoN?'#c0392b':'var(--g)'}">${autoN}</b></div></div></div>`;
+  }
+  const _rp=rpRep;
+  rpRep=async function(id){
+    _rp(id);
+    const shb=$('#shb'); if(!shb) return;
+    const r=(S._rpRows||[]).find(x=>x.u.id===id); if(!r) return;
+    const vv=(S._rpV||[]).filter(v=>v.repUid===id);
+    shb.insertAdjacentHTML('afterbegin',`<button class="btn sm sec2" data-act="rpPrint" data-id="${id}" style="width:100%;margin-bottom:10px">طباعة / PDF</button>`);
+    const first=shb.querySelector('.rh-m'); const holder=document.createElement('div'); holder.innerHTML='<div class="small muted" style="margin-bottom:12px">جاري تحميل البصمة…</div>'+chartH(vv);
+    if(first) first.after(holder); else shb.prepend(holder);
+    try{ const l=await attOf(id); r._att=l; holder.firstElementChild.outerHTML=attH(l); }catch(e){ holder.firstElementChild.remove(); }
+  };
+  async function rpPrint(id){
+    const r=(S._rpRows||[]).find(x=>x.u.id===id); if(!r) return;
+    const vv=(S._rpV||[]).filter(v=>v.repUid===id).sort((x,y)=>x.createdAt-y.createdAt);
+    const cc=(S._rpC||[]).filter(x=>x.repUid===id).sort((x,y)=>x.createdAt-y.createdAt);
+    const att=r._att||await attOf(id).catch(()=>[]);
+    const tm=t=>{ const d=new Date(t); return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); };
+    const q=vv.filter(v=>v.result==='طلب عرض سعر').length;
+    const rows=vv.map((v,i)=>`<tr><td>${i+1}</td><td>${fDate(v.createdAt)}</td><td>${tm(v.createdAt)}</td><td>${esc(v.customerName||'')}</td><td>${esc(v.result||'')}</td><td>${esc((v.note||v.notes||'').slice(0,80))}</td></tr>`).join('');
+    const cRows=cc.map((x,i)=>`<tr><td>${i+1}</td><td>${fDate(x.createdAt)}</td><td>${esc(x.customerName||'')}</td><td>${x.kind==='tap'?'اتصال':'متابعة'}</td><td>${esc((x.note||x.text||'').slice(0,80))}</td></tr>`).join('');
+    const aRows=att.map(x=>{ const o=attOut(x); return `<tr><td>${x.day}</td><td>${tm(x.inAt)}</td><td>${o?tm(o.t)+(o.auto?' (تلقائي)':''):'—'}</td><td>${o?hm(o.t-x.inAt):'—'}</td></tr>`; }).join('');
+    const html=`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير ${esc(r.u.name)}</title><style>
+      @page{size:A4;margin:12mm} body{font-family:Arial,sans-serif;font-weight:300;color:#222;font-size:11px;margin:0}
+      .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1f6b4f;padding-bottom:8px;margin-bottom:10px}
+      .hd img{height:46px} h1{font-size:17px;font-weight:400;margin:0;color:#1f6b4f} h2{font-size:13px;font-weight:400;color:#1f6b4f;margin:14px 0 6px}
+      .k{display:flex;gap:8px} .k div{flex:1;border:1px solid #cfe3d8;border-radius:6px;padding:6px;text-align:center} .k b{display:block;font-size:18px;font-weight:400;color:#1f6b4f}
+      table{width:100%;border-collapse:collapse} th{background:#1f6b4f;color:#fff;font-weight:400;padding:4px} td{border-bottom:1px solid #e3e3e3;padding:4px;vertical-align:top}
+      .ft{margin-top:24px;display:flex;justify-content:space-between;color:#555} .ft span{border-top:1px solid #999;padding-top:4px;width:30%;text-align:center}
+    </style></head><body>
+      <div class="hd"><div><h1>تقرير المندوب: ${esc(r.u.name)}</h1><div>${esc(S._rpLbl||'')} · ${esc(secLabel(secOf(r.u)))}</div></div><img src="${location.href.split('?')[0].replace(/[^/]*$/,'')}logo-color.png" onerror="this.remove()"></div>
+      <div class="k"><div>زيارات<b>${vv.length}</b></div><div>اتصالات تنشيط<b>${cc.filter(x=>x.kind==='tap').length}</b></div><div>متابعات<b>${cc.filter(x=>x.kind!=='tap').length}</b></div><div>طلب عرض سعر<b>${q}</b></div><div>متابعات متأخرة<b>${r.late||0}</b></div><div>أيام حضور<b>${att.length}</b></div></div>
+      <h2>الزيارات (${vv.length})</h2>${vv.length?`<table><tr><th>#</th><th>التاريخ</th><th>الوقت</th><th>العميل</th><th>النتيجة</th><th>ملاحظة</th></tr>${rows}</table>`:'<div>مفيش زيارات</div>'}
+      <h2>الاتصالات والمتابعات (${cc.length})</h2>${cc.length?`<table><tr><th>#</th><th>التاريخ</th><th>العميل</th><th>النوع</th><th>ملاحظة</th></tr>${cRows}</table>`:'<div>مفيش</div>'}
+      <h2>البصمة (${att.length})</h2>${att.length?`<table><tr><th>اليوم</th><th>الحضور</th><th>الانصراف</th><th>المدة</th></tr>${aRows}</table>`:'<div>مفيش بصمة</div>'}
+      <div class="ft"><span>المندوب</span><span>مدير القسم</span><span>مدير المشاريع</span></div>
+      <div style="margin-top:10px;color:#888;font-size:9px">شركة العنوان الصحيح للرخام · طُبع ${fDate(Date.now())} ${tm(Date.now())}</div>
+    </body></html>`;
+    let f=document.getElementById('rpPF'); if(f) f.remove();
+    f=document.createElement('iframe'); f.id='rpPF'; f.style.cssText='position:fixed;width:0;height:0;border:0;left:-9999px';
+    document.body.appendChild(f); f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+    setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ const w=window.open(URL.createObjectURL(new Blob([html],{type:'text/html'}))); } },600);
+  }
 })();
 </script>
 </body>
