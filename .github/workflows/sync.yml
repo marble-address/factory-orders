@@ -1,7 +1,6 @@
 name: sync-app
 on:
-  schedule:
-    - cron: '*/5 * * * *'
+  # (11 ديسمبر) المزامنة من Firebase اتوقفت – السيرفر اتنقل لـ Supabase والتعديل بيتعمل هنا مباشرة
   workflow_dispatch:
 permissions:
   contents: write
