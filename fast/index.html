@@ -16,7 +16,7 @@
 <script>try{var _q=new URLSearchParams(location.search),_k=_q.get('k')||'';if(_k)localStorage.setItem('ma_factory_orders_k',_k);else{_k=localStorage.getItem('ma_factory_orders_k')||'';if(_k){_q.set('k',_k);history.replaceState(null,'',location.pathname+'?'+_q.toString());}}}catch(e){}</script>
 <meta name="ma-factory-report-delivery" content="inline-pdf-v1">
 <meta name="ma-notification-delivery" content="ahmed-in-app-v1">
-<script>window.CLOUD_EXEC="https://script.google.com/macros/s/AKfycbwWacaswzd9sLyY3RgMxu2_mH4hBqzTUxOK06f-swOp1TtJJm0Z_PS4X4KMYMyceRzg/exec";window.CLOUD_READY=new Promise(function(r){window.__cloudResolve=r;});</script>
+<script>window.CLOUD_EXEC="https://ltibzubgyvprwgrwntnn.supabase.co/functions/v1/factory-api";/* 11 ديسمبر: السيرفر اتنقل لـ Supabase */window.SBF="https://ltibzubgyvprwgrwntnn.supabase.co/storage/v1/object/public/factory-media/";window.fileUrl=function(id){id=String(id||"");return id.indexOf("sb:")===0?window.SBF+id.slice(3):"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/view";};window.CLOUD_READY=new Promise(function(r){window.__cloudResolve=r;});</script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <script defer src="/factory-orders/config.js"></script>
 <script>
@@ -1268,7 +1268,7 @@ function cntCan(){ return capOk('load')&&(role()==='admin'||role()==='loader'||r
 function laDay(o){ return o.done?(o.actual||''):String(o.pt||'').slice(0,10); }
 function cntMiss(o){ return !!(o&&o.whLoaded&&!cntHas(o)&&String(o.loadDate||'')>=CNT_FROM); }
 function laLbl(o){ return cntHas(o)?'تم الجرد · جاهز للتحميل':'في منطقة التحميل · بانتظار الجرد'; }
-function idThumbs(ids,vids){ ids=ids||[]; vids=vids||[]; const u=id=>'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view'; return ids.length||vids.length?'<div class="ldth sm">'+ids.map(id=>'<a href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()"><img src="'+thumbUrl(id)+'" loading="lazy"></a>').join('')+vids.map(id=>'<a class="v" href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶<small>فيديو</small></a>').join('')+'</div>':''; }
+function idThumbs(ids,vids){ ids=ids||[]; vids=vids||[]; const u=id=>fileUrl(id); return ids.length||vids.length?'<div class="ldth sm">'+ids.map(id=>'<a href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()"><img src="'+thumbUrl(id)+'" loading="lazy"></a>').join('')+vids.map(id=>'<a class="v" href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶<small>فيديو</small></a>').join('')+'</div>':''; }
 function cntMedia(c){ const p=(c&&c.ph||[]).length, v=(c&&c.vid||[]).length; return [p?'📷 '+p:'',v?'🎥 '+v:''].filter(Boolean).join(' '); }
 function ldHas(o){ return !!(o&&o.lp&&o.lp.ph&&o.lp.ph.length); }
 function ldMiss(o){ return !!(o&&o.whLoaded&&!ldHas(o)&&String(o.loadDate||'')>=LDR_FROM); }
@@ -1323,8 +1323,8 @@ function ldLoadNote(o){
 }
 function ldThumbs(o){
   const p=(o.lp&&o.lp.ph)||[], v=(o.lp&&o.lp.vid)||[];
-  return '<div class="ldth">'+p.map(id=>'<a href="https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view" target="_blank" rel="noopener"><img src="'+thumbUrl(id)+'" loading="lazy"></a>').join('')+
-    v.map(id=>'<a class="v" href="https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view" target="_blank" rel="noopener">▶<small>فيديو</small></a>').join('')+'</div>';
+  return '<div class="ldth">'+p.map(id=>'<a href="'+fileUrl(id)+'" target="_blank" rel="noopener"><img src="'+thumbUrl(id)+'" loading="lazy"></a>').join('')+
+    v.map(id=>'<a class="v" href="'+fileUrl(id)+'" target="_blank" rel="noopener">▶<small>فيديو</small></a>').join('')+'</div>';
 }
 function ldBlock(o){
   if(!ldrOn()||!o||o.cancelled) return '';
@@ -1477,8 +1477,12 @@ function vidBig(f){
 }
 function vidB64(b){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>{ const s=String(r.result); res(s.slice(s.indexOf(',')+1)); }; r.onerror=()=>rej(new Error('تعذّر قراءة الفيديو')); r.readAsDataURL(b); }); }
 async function vidUpload(f,row){
-  if(!vup2On()) return call('appStageLoadFile',BOOT.k,row,await ldRead(f));
   if(typeof row==='number'&&row>=TMPROW) throw new Error('الطلب لسه بيتسجّل، استنى ثواني');
+  const ty=String(f.type||'').split(';')[0].trim()||'video/mp4';
+  const sg=await call('appSignUpload',BOOT.k,row,ty,String(f.size));
+  const pr=await fetch(sg.url,{method:'PUT',headers:{'Content-Type':ty,'x-upsert':'true'},body:f});
+  if(!pr.ok) throw new Error('الفيديو ما اترفعش ('+pr.status+') — جرّب تاني');
+  return {id:sg.id,type:'video'};
   const CH=3*1024*1024, mime=/^video\/(mp4|quicktime|webm|3gpp)$/.test(f.type)?f.type:'video/mp4';
   let parts=['{"fn":"appStageLoadFile","args":[',JSON.stringify(BOOT.k),',',JSON.stringify(row),',"data:'+mime+';base64,'];
   for(let i=0;i<f.size;i+=CH) parts.push(await vidB64(f.slice(i,Math.min(f.size,i+CH))));
@@ -1952,13 +1956,13 @@ function pickNewVideo(){
 function clearNewVideo(){ if(newDraft&&!newDraft.saving){newDraft.video=null;drawNewUpload();} }
 function orderVideoBlock(o){
   if(!o.videoId)return '';
-  return '<a class="new-video-link" href="https://drive.google.com/file/d/'+encodeURIComponent(o.videoId)+'/view" target="_blank" rel="noopener noreferrer">▶ عرض الفيديو</a>';
+  return '<a class="new-video-link" href="'+fileUrl(o.videoId)+'" target="_blank" rel="noopener noreferrer">▶ عرض الفيديو</a>';
 }
 
 const isLocalPh=id=>/^(data:|blob:)/.test(String(id));
 const isLocalPdf=id=>String(id).startsWith('data:application/pdf');
-function thumbUrl(id,w){ if (isLocalPh(id)) return id; return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400); }
-function bigUrl(id){ if (isLocalPh(id)) return id; return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w2000'; }
+function thumbUrl(id,w){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0) return window.SBF+String(id).slice(3); return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400); }
+function bigUrl(id){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0) return window.SBF+String(id).slice(3); return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w2000'; }
 function pickPhoto(cam, after){
   if (PH.length>=8) return toast('الحد الأقصى 8 صور', true);
   if (cam==='pdf') return pickPdf(after);
@@ -2008,7 +2012,7 @@ async function delPhoto(row,id){
 function viewPhotos(row,start){
   const o=find(row); if(!o) return; const ids=o.photos||[];
   let h='<h3>أمر التشغيل · <span class="ltr">'+esc(o.so||'بدون رقم')+'</span></h3><div class="sub">'+esc(o.client)+' · '+ids.length+' صورة</div><div class="phv">';
-  h+=ids.map((id,i)=>isLocalPh(id)?'<div id="pv'+i+'">'+(isLocalPdf(id)?'<div class="pdft">📄 PDF – جاري الرفع</div>':'<img src="'+id+'">')+'<span style="font-size:12px;color:#888">⏳ جاري الرفع في الخلفية</span></div>':'<div id="pv'+i+'"><img src="'+bigUrl(id)+'" onerror="this.onerror=null;this.src=\''+thumbUrl(id,1600)+'\'"><a href="https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view" target="_blank">فتح صورة '+(i+1)+' بالحجم الكامل ↗</a></div>').join('');
+  h+=ids.map((id,i)=>isLocalPh(id)?'<div id="pv'+i+'">'+(isLocalPdf(id)?'<div class="pdft">📄 PDF – جاري الرفع</div>':'<img src="'+id+'">')+'<span style="font-size:12px;color:#888">⏳ جاري الرفع في الخلفية</span></div>':'<div id="pv'+i+'"><img src="'+bigUrl(id)+'" onerror="this.onerror=null;this.src=\''+thumbUrl(id,1600)+'\'"><a href="'+fileUrl(id)+'" target="_blank">فتح صورة '+(i+1)+' بالحجم الكامل ↗</a></div>').join('');
   h+='</div><button class="btn g" onclick="openOrder('+row+')">تفاصيل الطلب</button><button class="btn ghost" onclick="closeSheet()">إغلاق</button>';
   openSheet(h); if (start) setTimeout(()=>{ const e=$('pv'+start); if (e) e.scrollIntoView(); },50);
 }
@@ -3751,6 +3755,7 @@ function bgPaint(){ try{ qPaint(true); }catch(e){} }
 function bgNet(e){ const m=String((e&&e.message)||e||''); return !navigator.onLine || /fetch|network|timeout|abort|load failed|failed|ما ردّش|النت|اتصال|offline|50[0-9]|بيتسجّل|quota|Service invoked too many/i.test(m); }
 function bgB64(b){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>{ const s=String(r.result); res(s.slice(s.indexOf(',')+1)); }; r.onerror=()=>rej(new Error('تعذّر قراءة الفيديو')); r.readAsDataURL(b); }); }
 async function bgVid(f,row,k){
+  { const ty=String(f.type||'').split(';')[0].trim()||'video/mp4'; const sg=await call('appSignUpload',k,row,ty,String(f.size)); const pr=await fetch(sg.url,{method:'PUT',headers:{'Content-Type':ty,'x-upsert':'true'},body:f}); if(!pr.ok) throw new Error('timeout'); return {id:sg.id,type:'video'}; }
   let base=String(f.type||'').split(';')[0].trim(); if(base==='video/x-matroska') base='video/webm';
   const CH=3*1024*1024, mime=/^video\/(mp4|quicktime|webm|3gpp)$/.test(base)?base:'video/mp4';
   let parts=['{"fn":"appStageLoadFile","args":[',JSON.stringify(k),',',JSON.stringify(row),',"data:'+mime+';base64,'];
