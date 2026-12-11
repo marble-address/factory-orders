@@ -318,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r48';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r49';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -3060,6 +3060,34 @@ boot();
   window.addEventListener('error',e=>setTimeout(()=>show(e.message),300));
   window.addEventListener('unhandledrejection',e=>setTimeout(()=>show(e.reason&&(e.reason.message||e.reason)),300));
   setTimeout(()=>show(''),15000);
+})();
+</script>
+<script>
+/* r49 (11 ديسمبر): صور الزيارات بتترفع من الموبايل على المخزن مباشرة (أسرع، ومن غير ما تتقل قاعدة البيانات) */
+(function(){
+  function d2b(d){ const m=/^data:(image\/[a-z+]+);base64,([\s\S]*)$/.exec(String(d||'')); if(!m) return null; const s=atob(m[2]), a=new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return new Blob([a],{type:m[1]}); }
+  async function up(data,id){
+    const b=d2b(data); if(!b) return null;
+    const u=window.SBAUTH&&window.SBAUTH.currentUser; if(!u) return null;
+    const t=await u.getIdToken();
+    const path=String(id||'p').replace(/[^\w-]/g,'_')+'_'+Date.now().toString(36)+(b.type==='image/png'?'.png':'.jpg');
+    const r=await fetch(SUPA_URL+'/storage/v1/object/visit-photos/'+path,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+t,'Content-Type':b.type,'cache-control':'max-age=31536000','x-upsert':'true'},body:b});
+    if(!r.ok) return null;
+    return {url:SUPA_URL+'/storage/v1/object/public/visit-photos/'+path, path};
+  }
+  let tries=0;
+  const iv=setInterval(()=>{
+    if(++tries>120) return clearInterval(iv);
+    if(typeof API==='undefined'||typeof API.add!=='function'||API.add.__dp) return;
+    const orig=API.add;
+    const w=async function(col,data,id){
+      if(col==='photos'&&data&&/^data:image\//.test(String(data.data||''))&&API.mode!=='demo'){
+        try{ const x=await up(data.data,id); if(x) data=Object.assign({},data,{data:x.url,file:x.path}); }catch(e){}
+      }
+      return orig.call(this,col,data,id);
+    };
+    w.__dp=true; API.add=w; clearInterval(iv);
+  },250);
 })();
 </script>
 </body>
