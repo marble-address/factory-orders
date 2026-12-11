@@ -318,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r50';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-11-r51';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -647,6 +647,22 @@ function liveAPI(){
   const nid=()=>{ const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; let r=''; const b=crypto.getRandomValues(new Uint8Array(20)); for(const x of b) r+=a[x%62]; return r; };
   const clean=o=>{ const r={}; for(const k in o){ if(k!=='id' && o[k]!==undefined) r[k]=o[k]; } return r; };
   const settleS=(p,ms=5000)=>Promise.race([p.then(()=>true), sleep(ms).then(()=>false)]);
+  /* تجميع القراءات: كل الطلبات اللي بتطلع في نفس اللحظة بتتبعت في طلب واحد (fs_batch) */
+  let BQ=[], BT=null, BOFF=false;
+  const batchOn=()=>{ try{ return !BOFF && S.me && S.me.username==='mahmoud'; }catch(e){ return false; } };
+  const resOne=(req,v)=> req.id!=null ? (v?[v]:[]) : (v||[]);
+  const qOne=async it=>{ try{ it.res(resOne(it.req, it.req.id!=null ? await rpc('fs_get',{p_col:it.req.c,p_id:it.req.id}) : await rpc('fs_query',{p_col:it.req.c,p_filters:it.req.f}))); }catch(e){ it.rej(e); } };
+  const flushB=async()=>{
+    const items=BQ; BQ=[]; BT=null;
+    if(items.length===1) return qOne(items[0]);
+    let out;
+    try{ out=await rpc('fs_batch',{p_reqs:items.map(i=>i.req)},20000); }
+    catch(e){ if(!/اتأخر|مفيش اتصال/.test(e.message)) BOFF=true; return Promise.all(items.map(qOne)); }
+    items.forEach((it,i)=>{ const r=(out||[])[i]||{};
+      if(r.e!=null){ const pd=/permission-denied/.test(r.e); const er=new Error(pd?'مش مسموح':String(r.e)); er.code=pd?'permission-denied':'supa'; it.rej(er); }
+      else it.res(resOne(it.req, r.d)); });
+  };
+  const qBatch=req=>new Promise((res,rej)=>{ BQ.push({req,res,rej}); if(!BT) BT=setTimeout(flushB,12); });
   return Object.assign(L,{
     backend:'supa',
     async createAdmin(p){ const c=await auth.createUserWithEmailAndPassword(em(ADMIN_USERNAME),p); await rpc('fs_set',{p_col:'users',p_id:c.user.uid,p_data:{name:ADMIN_NAME,username:ADMIN_USERNAME,role:'admin',active:true,createdAt:'__SV__'}}); },
@@ -664,6 +680,7 @@ function liveAPI(){
       return await rpc('fs_get',{p_col:col,p_id:id});
     },
     async _net(col,filters){
+      if(batchOn()) return await qBatch(filters.length===1 && filters[0][0]==='#id' ? {c:col,id:filters[0][1]} : {c:col,f:filters});
       if(filters.length===1 && filters[0][0]==='#id'){ const d=await rpc('fs_get',{p_col:col,p_id:filters[0][1]}); return d?[d]:[]; }
       return (await rpc('fs_query',{p_col:col,p_filters:filters}))||[];
     },
