@@ -41,7 +41,8 @@ public class TrackerPlugin extends Plugin {
         if (!uid.equals(sp().getString("uid", null))) e.remove("idTok").remove("idExp").remove("polledUid");
         e.putString("uid", uid).putString("name", call.getString("name", "")).putString("section", call.getString("section", "rp"))
          .putString("apiKey", call.getString("apiKey")).putString("projectId", call.getString("projectId", "marble-visits"))
-         .putString("sbUrl", call.getString("sbUrl", "")).putString("sbKey", call.getString("sbKey", ""));
+         .putString("sbUrl", call.getString("sbUrl", "")).putString("sbKey", call.getString("sbKey", ""))
+         .putString("devKey", call.getString("devKey", ""));
         String rt = call.getString("refreshToken"); if (rt != null && !rt.isEmpty()) e.putString("rt", rt);
         String it = call.getString("idToken"); Long ix = call.getLong("idExp");
         if (it != null && !it.isEmpty() && ix != null) e.putString("idTok", it).putLong("idExp", ix);
@@ -96,7 +97,7 @@ public class TrackerPlugin extends Plugin {
         final boolean clear = Boolean.TRUE.equals(call.getBoolean("clear", false));
         new Thread(() -> {
             TrackerStore.flush(c);
-            if (clear) sp().edit().remove("uid").remove("rt").remove("idTok").remove("idExp").remove("polledUid").remove("fcmUid").apply();
+            if (clear) sp().edit().remove("uid").remove("devKey").remove("rt").remove("idTok").remove("idExp").remove("polledUid").remove("fcmUid").apply();
         }).start();
         call.resolve(status());
     }

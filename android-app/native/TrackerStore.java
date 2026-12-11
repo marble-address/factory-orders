@@ -84,7 +84,10 @@ final class TrackerStore {
         return r;
     }
 
+    /* (11 ديسمبر) مفتاح الموبايل: الطلبات بتروح لـ dev_call بالمفتاح ده، من غير توكن الدخول (الدخول بقى Supabase ومينفعش نجدده من هنا) */
+    static String devKey(Context c) { return sp(c).getString("devKey", ""); }
     static synchronized String token(Context c, boolean force) {
+        if (sb(c) && !devKey(c).isEmpty()) return "dev";
         SharedPreferences s = sp(c);
         String tok = s.getString("idTok", null); long exp = s.getLong("idExp", 0);
         if (!force && tok != null && System.currentTimeMillis() < exp - 300000) return tok;
@@ -108,6 +111,13 @@ final class TrackerStore {
     /* Supabase (من 28 نوفمبر): لو الصفحة بعتت sbUrl يبقى القراءة والكتابة من هناك */
     static boolean sb(Context c) { return !sp(c).getString("sbUrl", "").isEmpty(); }
     static Resp rpc(Context c, String tok, String fn, JSONObject body) {
+        String dk = devKey(c);
+        if (!dk.isEmpty()) {
+            try {
+                JSONObject w = new JSONObject().put("p_key", dk).put("p_fn", fn).put("p_args", body);
+                return http(sp(c).getString("sbUrl", "") + "/rest/v1/rpc/dev_call", "application/json", w.toString(), null, sp(c).getString("sbKey", ""));
+            } catch (Exception e) { Resp r = new Resp(); r.code = -1; r.body = String.valueOf(e); return r; }
+        }
         return http(sp(c).getString("sbUrl", "") + "/rest/v1/rpc/" + fn, "application/json", body.toString(), tok, sp(c).getString("sbKey", ""));
     }
 
