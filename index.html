@@ -1637,7 +1637,7 @@ function sumPdfBtn(){ return '<button class="spdf" onclick="sumPdf()">📄 تق�
 async function sumPdf(){
   const el=$('sumPdf'); if (!el) return;
   el.innerHTML='<div class="spdf" style="opacity:.7">جارٍ تجهيز التقرير…</div>';
-  try { const r=await call('appSummaryPdf', BOOT.k, S.dept||''); if ($('sumPdf')) $('sumPdf').innerHTML='<a class="spdf" href="'+esc(r.url)+'" target="_blank">📄 افتح تقرير الأسبوع ↗</a>'; }
+  try { const r=await call('appSummaryPdf', BOOT.k, S.dept||''); if (r && r.body) { if ($('sumPdf')) $('sumPdf').innerHTML=sumPdfBtn(); rpView(r); return; } if ($('sumPdf')) $('sumPdf').innerHTML='<a class="spdf" href="'+esc(r.url)+'" target="_blank">📄 افتح تقرير الأسبوع ↗</a>'; }
   catch(e){ if ($('sumPdf')) $('sumPdf').innerHTML=sumPdfBtn(); toast(errMsg(e),true); }
 }
 function summaryReps(){
@@ -2488,6 +2488,7 @@ async function fwMakeReport(type){
   try {
     const r=await call('appReport', key, type, opt);
     if (!output.isConnected || BOOT.k!==key) return;
+    if (r && r.body) { closeSheet(); rpView(r); return; } /* 11 ديسمبر: التقرير بيتعرض جوه التطبيق + PDF */
     if (typeof r.pdf!=='string' || !r.pdf) throw new Error('تعذر تجهيز ملف PDF. حاول مرة تانية.');
     const bytes=atob(r.pdf);
     if (!bytes.startsWith('%PDF-')) throw new Error('الملف غير صالح. حاول مرة تانية.');
