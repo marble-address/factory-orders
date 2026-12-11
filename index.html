@@ -1961,7 +1961,7 @@ function orderVideoBlock(o){
 
 const isLocalPh=id=>/^(data:|blob:)/.test(String(id));
 const isLocalPdf=id=>String(id).startsWith('data:application/pdf');
-function thumbUrl(id,w){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0) return window.SBF+String(id).slice(3); return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400); }
+function thumbUrl(id,w){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0){ const p=String(id).slice(3); /* 11 ديسمبر: صورة مصغّرة من Supabase في القوائم، والأصل في العرض الكامل */ return (/\.(jpe?g|png|webp)$/i.test(p)&&(!w||w<1000))?window.SBF.replace('/object/public/','/render/image/public/')+p+'?width='+(w||400)+'&quality=60':window.SBF+p; } return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400); }
 function bigUrl(id){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0) return window.SBF+String(id).slice(3); return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w2000'; }
 function pickPhoto(cam, after){
   if (PH.length>=8) return toast('الحد الأقصى 8 صور', true);
