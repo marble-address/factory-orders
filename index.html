@@ -1785,7 +1785,7 @@ function maybeNotificationDeliveryNotice(){
   }).catch(()=>{ deliveryNoticeChecked = false; });
 }
 function closeWelcome(){ welDone=true; if (D) D.welcome=false; const d=$('wel'); if (d) d.remove(); call('appWelcomeSeen', BOOT.k).catch(()=>{}); }
-function closeSheet(){ if (newDraft && newDraft.saving && $('b_new')) return; document.body.classList.remove('open'); if (pendingRender){ pendingRender=false; render(); } }
+function closeSheet(force){ if (!force && newDraft && newDraft.saving && $('b_new')) return; /* close1 (12 ديسمبر): «تسجيل الطلب» يقفل الشاشة ويرجع للرئيسية فورًا */ document.body.classList.remove('open'); if (pendingRender){ pendingRender=false; render(); } }
 function find(row){ return D.orders.find(x=>x.row===row) || (D.cancelled||[]).find(x=>x.row===row) || (window._fwArchRows||{})[row]; }
 function trip(o){
   const late=!o.done && o.due && o.due<D.today;
@@ -2177,8 +2177,8 @@ async function saveNew(){
   if (BOOT.k===draft.key){
     D.orders=[tmp,...D.orders].sort((a,b)=>b.row-a.row);
     S.tab='orders'; S.q=''; S.day=''; S.rep=''; S.dept=''; S.upcomingDate=''; S.open['مستني موعد الورشة']=true;
-    regroup(); closeSheet(); render();
-  } else closeSheet();
+    regroup(); closeSheet(true); render(); try{ window.scrollTo(0,0); }catch(e){}
+  } else closeSheet(true);
   toast('تم تسجيل الطلب ✓ · الصور بترفع في الخلفية');
   newDraft=null; PH=[]; draftClear();
   const j={draft,o,phs,tmp,video:draft.video,err:'',safe:PEND_SAFE(),at:Date.now()};
