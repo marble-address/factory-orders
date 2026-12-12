@@ -90,7 +90,7 @@ body.admin-view .top img{height:32px}
 @keyframes slide{from{background-position:-50% 0}to{background-position:150% 0}}
 #asbar:empty{display:none}
 .asb{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--goldl);border-bottom:1px solid #E8D9A8;font-size:13px;color:#6B5310}
-.asb select{flex:1;padding:7px 10px;font-size:14px;border-radius:10px;background:#fff}
+.asb select{flex:1;padding:7px 10px;font-size:14px;border-radius:10px;background:#fff} .asv{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#1F5C3E;color:#fff;font-size:13.5px;line-height:1.5} .asv b{font-weight:600} .asv button{margin-inline-start:auto;flex:none;border:0;border-radius:10px;background:#fff;color:#1F5C3E;font:600 13.5px Arial;padding:7px 12px;cursor:pointer} .asret{position:fixed;left:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:19;border:0;border-radius:22px;background:#1F5C3E;color:#fff;font:600 14px Arial;padding:10px 16px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer} body.open .asret{display:none}
 .testb{padding:6px 14px;background:#FFF6DC;color:#8A6A10;font-size:12.5px;text-align:center;border-bottom:1px solid #EEDFAF}
 
 main{max-width:720px;margin:0 auto;padding:14px 14px 120px}
@@ -993,13 +993,17 @@ function fixTab(){ if (!tabsFor().includes(S.tab)) S.tab=tabsFor()[0]; }
 /* ---------- جرّب كـ (للمدير بس) ---------- */
 function asBar(){
   let h = D.test ? '<div class="testb">🧪 نسخة تجربة · الإيميلات كلها بتروحلك إنت بس</div>' : '';
-  if (D.users && D.users.length) {
+  /* as2 (12 ديسمبر): «جرّب كـ» بيفتح الشاشة الأساسية للموظف زي ما هي، وشريط «رجوع لشاشتي» ثابت ما يختفيش */
+  if (D.users && D.users.length && !D.as && BOOT.k===BASEK) window.__AS_U=D.users;
+  const AU=window.__AS_U, viewing=BOOT.k!==BASEK, who=viewing?(D.as||decodeURIComponent(String(BOOT.k).split('~')[1]||'')):'';
+  if (AU && AU.length) {
+    if (viewing) h += '<div class="asv">👁️ بتشوف شاشة <b>'+esc(who)+'</b> زي ما بتظهر له بالظبط<button type="button" onclick="setAs(\'\')">↩ رجوع لشاشتي</button></div><button type="button" class="asret" onclick="setAs(\'\')">↩ شاشتي</button>';
     h += '<div class="asb">👁️ جرّب كـ <select id="asSel" onchange="setAs(this.value)"><option value="">أنا ('+esc(ROLE_LABEL.admin)+')</option>'+
-      D.users.map(u=>'<option value="'+esc(u.name)+'"'+(D.as===u.name?' selected':'')+'>'+esc(u.name)+' · '+esc(u.roleLabel)+'</option>').join('')+'</select></div>';
+      AU.map(u=>'<option value="'+esc(u.name)+'"'+(who===u.name?' selected':'')+'>'+esc(u.name)+' · '+esc(u.roleLabel)+'</option>').join('')+'</select></div>';
   }
   return h;
 }
-function setAs(n){ lastSig=''; try { document.activeElement.blur(); } catch(e){} BOOT.k = BASEK + (n ? '~'+n : ''); S.tab=''; S.rep=''; S.dept=''; S.q=''; S.day=''; S.sum=''; closeSheet(); loading=false; $('app').innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>'; load(); }
+function setAs(n){ lastSig=''; try { document.activeElement.blur(); } catch(e){} BOOT.k = BASEK + (n ? '~'+n : ''); S.tab=''; S.rep=''; S.dept=''; S.q=''; S.day=''; S.sum=''; try{ LDV='cnt'; FW.wf='ready'; FW.f='in'; FW.q=''; FW.wq=''; FW.wr=''; }catch(e){} const w=$('wel'); if(w) w.remove(); closeSheet(true); window.scrollTo(0,0); loading=false; try{ $('asbar').innerHTML=asBar(); }catch(e){} $('app').innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>'; load(); }
 
 /* ---------- الرسم ---------- */
 function render(){
@@ -1401,7 +1405,7 @@ function openCount(r){
 /* ---------- شاشة مسؤول التحميل ---------- */
 let LDV='cnt';
 /* ld3 (12 ديسمبر): شاشة محمد ماهر فيها كمان قيد التصنيع / بانتظار التصنيع / بانتظار موعد، و«بانتظار موعد» خانة لوحدها عند أكرم — للاطلاع وأمر التشغيل بس، من غير أي طلب للسيرفر. LD3_ALL=false = على شاشة المدير و«جرّب كـ» بس */
-const LD3_ALL=false;
+const LD3_ALL=true; // (12 ديسمبر) اتفتح للكل
 function ld3On(){ try{ return LD3_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
 function ldSet(v){ LDV=v; render(); }
 function ldView(){
@@ -1769,7 +1773,7 @@ async function showOnline(){
 /* ---------- رسالة ترحيب بالنظام الجديد (مرة واحدة على كل موبايل) ---------- */
 let welDone=false;
 function maybeWelcome(){
-  if (!D || !D.welcome || !lastLoad || welDone || role()==='tv' || $('wel')) return;
+  if (!D || !D.welcome || !lastLoad || welDone || role()==='tv' || $('wel') || BOOT.k!==BASEK) return; // as2: مفيش ترحيب وانت بتجرّب شاشة حد
   const first=(D.user.name||'').split(' ')[0];
   const logo=(document.querySelector('.top img')||{}).src||'';
   const d=document.createElement('div'); d.className='wel'; d.id='wel';
@@ -1815,7 +1819,7 @@ function maybeNotificationDeliveryNotice(){
     dialog.showModal();
   }).catch(()=>{ deliveryNoticeChecked = false; });
 }
-function closeWelcome(){ welDone=true; if (D) D.welcome=false; const d=$('wel'); if (d) d.remove(); call('appWelcomeSeen', BOOT.k).catch(()=>{}); }
+function closeWelcome(){ welDone=true; if (D) D.welcome=false; const d=$('wel'); if (d) d.remove(); if (BOOT.k===BASEK) call('appWelcomeSeen', BOOT.k).catch(()=>{}); }
 function closeSheet(force){ if (!force && newDraft && newDraft.saving && $('b_new')) return; /* close1 (12 ديسمبر): «تسجيل الطلب» يقفل الشاشة ويرجع للرئيسية فورًا */ document.body.classList.remove('open'); if (pendingRender){ pendingRender=false; render(); } }
 function find(row){ return D.orders.find(x=>x.row===row) || (D.cancelled||[]).find(x=>x.row===row) || (window._fwArchRows||{})[row]; }
 function trip(o){
