@@ -1415,7 +1415,7 @@ function ldSet(v){ LDV=v; render(); }
 const LDP_ALL=true; // (12 ديسمبر) اعتُمد واتفتح لمحمد ماهر
 function ldpOn(){ try{ return LDP_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
 /* lds1 (12 ديسمبر): بحث في شاشة محمد ماهر — بيدور في كل خانات الشاشة، ولو مش لاقي يدور في الأرشيف (كل الطلبات من أول يوم). LDS_ALL=false = على شاشة المدير و«جرّب كـ» بس */
-const LDS_ALL=false;
+const LDS_ALL=true; // (12 ديسمبر) اتفتح لمحمد ماهر
 function ldsOn(){ try{ return LDS_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
 let LDQ='', LDA=null, LDAQ='';
 function ldOnQ(v){ LDQ=v; clearTimeout(window._ldT); window._ldT=setTimeout(()=>{ render(); const i=$('ld_q'); if(i){ i.focus(); const n=i.value.length; i.setSelectionRange(n,n); } },300); }
