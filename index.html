@@ -994,10 +994,13 @@ function fixTab(){ if (!tabsFor().includes(S.tab)) S.tab=tabsFor()[0]; }
 function asBar(){
   let h = D.test ? '<div class="testb">🧪 نسخة تجربة · الإيميلات كلها بتروحلك إنت بس</div>' : '';
   /* as2 (12 ديسمبر): «جرّب كـ» بيفتح الشاشة الأساسية للموظف زي ما هي، وشريط «رجوع لشاشتي» ثابت ما يختفيش */
-  if (D.users && D.users.length && !D.as && BOOT.k===BASEK) window.__AS_U=D.users;
-  const AU=window.__AS_U, viewing=BOOT.k!==BASEK, who=viewing?(D.as||decodeURIComponent(String(BOOT.k).split('~')[1]||'')):'';
+  const ASK='ma_asu_'+BASEK;
+  if (D.users && D.users.length && !D.as && BOOT.k===BASEK){ window.__AS_U=D.users; try{ localStorage.setItem(ASK,JSON.stringify(D.users.map(u=>({name:u.name,roleLabel:u.roleLabel})))); }catch(e){} }
+  if (!window.__AS_U){ try{ const x=JSON.parse(localStorage.getItem(ASK)||'null'); if(Array.isArray(x)&&x.length) window.__AS_U=x; }catch(e){} }
+  const AU=window.__AS_U, viewing=BOOT.k!==BASEK||!!D.as, who=viewing?(D.as||decodeURIComponent(String(BOOT.k).split('~')[1]||'')):'';
+  if (viewing && !(AU && AU.length)) h += '<div class="asv">👁️ بتشوف شاشة&nbsp;<b>'+esc(who)+'</b><button type="button" onclick="setAs(\'\')">↩ رجوع لشاشتي</button></div><button type="button" class="asret" onclick="setAs(\'\')">↩ شاشتي</button>';
   if (AU && AU.length) {
-    if (viewing) h += '<div class="asv">👁️ بتشوف شاشة <b>'+esc(who)+'</b> زي ما بتظهر له بالظبط<button type="button" onclick="setAs(\'\')">↩ رجوع لشاشتي</button></div><button type="button" class="asret" onclick="setAs(\'\')">↩ شاشتي</button>';
+    if (viewing) h += '<div class="asv">👁️ بتشوف شاشة&nbsp;<b>'+esc(who)+'</b><button type="button" onclick="setAs(\'\')">↩ رجوع لشاشتي</button></div><button type="button" class="asret" onclick="setAs(\'\')">↩ شاشتي</button>';
     h += '<div class="asb">👁️ جرّب كـ <select id="asSel" onchange="setAs(this.value)"><option value="">أنا ('+esc(ROLE_LABEL.admin)+')</option>'+
       AU.map(u=>'<option value="'+esc(u.name)+'"'+(who===u.name?' selected':'')+'>'+esc(u.name)+' · '+esc(u.roleLabel)+'</option>').join('')+'</select></div>';
   }
