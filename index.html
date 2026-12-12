@@ -1412,8 +1412,22 @@ const LD3_ALL=true; // (12 ديسمبر) اتفتح للكل
 function ld3On(){ try{ return LD3_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
 function ldSet(v){ LDV=v; render(); }
 /* ldp1 (12 ديسمبر): «٢ · للتحميل» يعدّ اللي في منطقة التحميل بس (زي شاشة المستودع)، واللي اتحمّل من غير صور إثبات بيظهر في سطر تنبيه لوحده. LDP_ALL=false = على شاشة المدير و«جرّب كـ» بس */
-const LDP_ALL=false;
+const LDP_ALL=true; // (12 ديسمبر) اعتُمد واتفتح لمحمد ماهر
 function ldpOn(){ try{ return LDP_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
+/* lds1 (12 ديسمبر): بحث في شاشة محمد ماهر — بيدور في كل خانات الشاشة، ولو مش لاقي يدور في الأرشيف (كل الطلبات من أول يوم). LDS_ALL=false = على شاشة المدير و«جرّب كـ» بس */
+const LDS_ALL=false;
+function ldsOn(){ try{ return LDS_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
+let LDQ='', LDA=null, LDAQ='';
+function ldOnQ(v){ LDQ=v; clearTimeout(window._ldT); window._ldT=setTimeout(()=>{ render(); const i=$('ld_q'); if(i){ i.focus(); const n=i.value.length; i.setSelectionRange(n,n); } },300); }
+function ldArch(q,found){
+  if(!LDA||LDAQ!==q) return '<button class="fw-arch" id="ld_ab" onclick="ldArchSearch()">'+archBtnText(q,found)+'</button>';
+  return '<div class="fw-archres"><div class="t">'+archHead(q,LDA)+'</div>'+(LDA.length?LDA.map(o=>card(o)).join(''):'<div class="empty">مفيش طلب بالاسم ده</div>')+'</div>';
+}
+async function ldArchSearch(){
+  const q=LDQ.trim(), b=$('ld_ab'); if(b){ b.disabled=true; b.textContent='جاري البحث في الأرشيف…'; }
+  try{ const res=await call('appArchiveSearch', BOOT.k, q); archKeep(res); LDA=res; LDAQ=q; render(); }
+  catch(e){ toast(errMsg(e),true); if(b){ b.disabled=false; b.textContent='🔎 بحث في الأرشيف'; } }
+}
 function ldView(){
   const t=D.today;
   const todo=D.orders.filter(o=>inLA(o)&&!cntHas(o)).sort((a,b)=>String(laDay(a)).localeCompare(String(laDay(b)))||a.row-b.row);
@@ -1423,20 +1437,25 @@ function ldView(){
   if(!L3&&!['cnt','load','pend'].includes(LDV)) LDV='cnt';
   if(LDV==='pend'&&!pend.length) LDV='load';
   const list=LDV==='pend'?pend:LDV==='load'?load:LDV==='mfg'?M:LDV==='wait'?WS:LDV==='nodue'?ND:todo;
+  const LS=ldsOn(), q=LS?LDQ.trim():'';
+  let shown=list; if(q){ const sn=new Set(); shown=[...todo,...load,...pend,...M,...WS,...ND].filter(o=>!sn.has(o.row)&&sn.add(o.row)).filter(o=>fwMatch(o,q)); }
   let h='<div class="hello"><div class="h">التحميل</div><div class="d">'+longDate(t)+'</div></div>';
   h+='<div class="kpis k2"><div class="kpi k-wh'+(LDV==='cnt'?' on':'')+(todo.length?'':' zero')+'" onclick="ldSet(\'cnt\')"><div class="n">'+todo.length+'</div><div class="l">١ · للجرد</div></div><div class="kpi k-done'+(LDV==='load'?' on':'')+(load.length?'':' zero')+'" onclick="ldSet(\'load\')"><div class="n">'+load.length+'</div><div class="l">٢ · للتحميل</div></div></div>';
   if(pend.length) h+='<div onclick="ldSet(\'pend\')" style="cursor:pointer;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:'+(LDV==='pend'?'#F6DCD8':'#FCEBE8')+';color:#C0352B;font-size:13px;text-align:center'+(LDV==='pend'?';outline:1.5px solid #C0352B':'')+'">⚠ اتحمّل بدون صور إثبات · '+pend.length+(LDV==='pend'?'':' · ارفع الصور')+'</div>';
   if(L3){ const tl=(id,n,l,bg,fg)=>'<div onclick="ldSet(\''+id+'\')" style="cursor:pointer;text-align:center;border-radius:12px;padding:8px 4px;background:'+bg+';color:'+fg+';border:'+(LDV===id?'2px solid '+fg:'2px solid transparent')+(n?'':';opacity:.6')+'"><div style="font-size:20px">'+n+'</div><div style="font-size:12px">'+l+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px">'+tl('mfg',M.length,'قيد التصنيع','#FAEEDA','#854F0B')+tl('wait',WS.length,'بانتظار التصنيع','#EFEFEF','#4A4A4A')+tl('nodue',ND.length,'بانتظار موعد','#EFEFEF','#4A4A4A')+'</div>';
     if(['mfg','wait','nodue'].includes(LDV)) h+='<div class="hint" style="margin:6px 2px">'+(LDV==='mfg'?'قيد التصنيع · لسه داخل المصنع':LDV==='wait'?'بانتظار التصنيع · ليها موعد ولسه ما بدأش':'بانتظار موعد المصنع')+' · للاطلاع · اضغط على الطلب لتفاصيله ومراحله</div>'; }
-  h+='<div class="sb">'+list.map(o=>{
+  if(LS) h+='<div class="fw-srch"><label>⌕<input id="ld_q" value="'+esc(LDQ)+'" placeholder="بحث باسم العميل أو رقم الأوردر" oninput="ldOnQ(this.value)" autocomplete="off"></label></div>';
+  if(q) h+='<div class="hint" style="margin:6px 2px">نتيجة البحث في كل خانات الشاشة · '+shown.length+' طلب</div>';
+  h+='<div class="sb">'+shown.map(o=>{ const K=!q?LDV:todo.includes(o)?'cnt':(load.includes(o)||pend.includes(o))?'load':'mfg';
     const wo=(o.photos||[]).length?'<button class="gh" onclick="event.stopPropagation();viewPhotos('+o.row+',0)">📄 أمر التشغيل</button>':'';
-    if(LDV==='mfg'||LDV==='wait'||LDV==='nodue') return card(o, wo?'<div class="qb">'+wo+'</div>':'');
-    if(LDV==='cnt') return card(o, (wo?'<div class="qb">'+wo+'</div>':'')+cntForm(o,'cl'));
+    if(K==='mfg'||K==='wait'||K==='nodue') return card(o, wo?'<div class="qb">'+wo+'</div>':'');
+    if(K==='cnt') return card(o, (wo?'<div class="qb">'+wo+'</div>':'')+cntForm(o,'cl'));
     const b=[wo]; b.push('<button class="ok" onclick="event.stopPropagation();ldProof('+o.row+')">📷 إثبات التحميل</button>');
     return card(o, '<div class="qb">'+b.join('')+'</div>');
   }).join('')+'</div>';
-  if(!list.length) h+='<div class="empty"><div class="ic">✅</div>'+(LDV==='pend'?'مفيش طلبات اتحمّلت من غير صور إثبات':LDV==='load'?'مفيش طلبات متجردة مستنية إثبات تحميل':LDV==='mfg'?'مفيش طلبات قيد التصنيع':LDV==='wait'?'مفيش طلبات بانتظار التصنيع':LDV==='nodue'?'مفيش طلبات بانتظار موعد':'مفيش طلبات بانتظار الجرد')+'</div>';
+  if(q) h+=ldArch(q,shown.length);
+  if(!shown.length&&!q) h+='<div class="empty"><div class="ic">✅</div>'+(LDV==='pend'?'مفيش طلبات اتحمّلت من غير صور إثبات':LDV==='load'?'مفيش طلبات متجردة مستنية إثبات تحميل':LDV==='mfg'?'مفيش طلبات قيد التصنيع':LDV==='wait'?'مفيش طلبات بانتظار التصنيع':LDV==='nodue'?'مفيش طلبات بانتظار موعد':'مفيش طلبات بانتظار الجرد')+'</div>';
   return h;
 }
 
