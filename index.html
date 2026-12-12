@@ -1229,8 +1229,9 @@ function whView(){
   h+='</div></div>';
   const mfg=whMfg(); // mfgwh (7 ديسمبر)
   if (mfg.length) h+='<details class="sec"><summary class="sh" style="cursor:pointer;list-style:none"><span class="dt" style="background:#9A7612"></span><span class="tt">قيد التصنيع · داخل المصنع</span><span class="n">'+mfg.length+'</span><span class="ln"></span></summary><div class="sb">'+mfg.map(o=>card(o, o.photos&&o.photos.length?'<div class="qb"><button class="gh" onclick="event.stopPropagation();viewPhotos('+o.row+',0)">📄 أمر التشغيل</button></div>':'')).join('')+'</div></details>';
-  const wtl=wtOn()?whWait():[]; // wtwh (8 ديسمبر)
+  const wtA=wtOn()?whWait():[], wtl=ld3On()?wtA.filter(o=>!!o.due):wtA, ndl=ld3On()?wtA.filter(o=>!o.due):[]; // wtwh (8 ديسمبر) + ld3
   if (wtl.length) h+='<details class="sec"><summary class="sh" style="cursor:pointer;list-style:none"><span class="dt" style="background:#6E7268"></span><span class="tt">بانتظار التصنيع · لسه ما بدأش</span><span class="n">'+wtl.length+'</span><span class="ln"></span></summary><div class="sb">'+wtl.map(o=>card(o, o.photos&&o.photos.length?'<div class="qb"><button class="gh" onclick="event.stopPropagation();viewPhotos('+o.row+',0)">📄 أمر التشغيل</button></div>':'')).join('')+'</div></details>';
+  if (ndl.length) h+='<details class="sec"><summary class="sh" style="cursor:pointer;list-style:none"><span class="dt" style="background:#4A4A4A"></span><span class="tt">بانتظار موعد المصنع</span><span class="n">'+ndl.length+'</span><span class="ln"></span></summary><div class="sb">'+ndl.map(o=>card(o, o.photos&&o.photos.length?'<div class="qb"><button class="gh" onclick="event.stopPropagation();viewPhotos('+o.row+',0)">📄 أمر التشغيل</button></div>':'')).join('')+'</div></details>';
   if (loaded.length) h+='<div class="sec k-done"><div class="sh"><span class="dt"></span><span class="tt">تم التحميل مؤخرًا</span><span class="n">'+loaded.length+'</span><span class="ln"></span></div><div class="sb">'+loaded.map(o=>card(o)).join('')+'</div></div>';
   return h;
 }
@@ -1399,21 +1400,30 @@ function openCount(r){
 
 /* ---------- شاشة مسؤول التحميل ---------- */
 let LDV='cnt';
+/* ld3 (12 ديسمبر): شاشة محمد ماهر فيها كمان قيد التصنيع / بانتظار التصنيع / بانتظار موعد، و«بانتظار موعد» خانة لوحدها عند أكرم — للاطلاع وأمر التشغيل بس، من غير أي طلب للسيرفر. LD3_ALL=false = على شاشة المدير و«جرّب كـ» بس */
+const LD3_ALL=false;
+function ld3On(){ try{ return LD3_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
 function ldSet(v){ LDV=v; render(); }
 function ldView(){
   const t=D.today;
   const todo=D.orders.filter(o=>inLA(o)&&!cntHas(o)).sort((a,b)=>String(laDay(a)).localeCompare(String(laDay(b)))||a.row-b.row);
   const load=D.orders.filter(o=>ldMineCan(o)&&!ldHas(o)).sort((a,b)=>String(((a.cnt||{}).at)||'').localeCompare(String(((b.cnt||{}).at)||'')));
-  const list=LDV==='load'?load:todo;
+  const L3=ld3On(), M=L3?whMfg():[], WS=L3?whWait().filter(o=>!!o.due):[], ND=L3?whWait().filter(o=>!o.due):[];
+  if(!L3&&!['cnt','load'].includes(LDV)) LDV='cnt';
+  const list=LDV==='load'?load:LDV==='mfg'?M:LDV==='wait'?WS:LDV==='nodue'?ND:todo;
   let h='<div class="hello"><div class="h">التحميل</div><div class="d">'+longDate(t)+'</div></div>';
   h+='<div class="kpis k2"><div class="kpi k-wh'+(LDV==='cnt'?' on':'')+(todo.length?'':' zero')+'" onclick="ldSet(\'cnt\')"><div class="n">'+todo.length+'</div><div class="l">١ · للجرد</div></div><div class="kpi k-done'+(LDV==='load'?' on':'')+(load.length?'':' zero')+'" onclick="ldSet(\'load\')"><div class="n">'+load.length+'</div><div class="l">٢ · للتحميل</div></div></div>';
+  if(L3){ const tl=(id,n,l,bg,fg)=>'<div onclick="ldSet(\''+id+'\')" style="cursor:pointer;text-align:center;border-radius:12px;padding:8px 4px;background:'+bg+';color:'+fg+';border:'+(LDV===id?'2px solid '+fg:'2px solid transparent')+(n?'':';opacity:.6')+'"><div style="font-size:20px">'+n+'</div><div style="font-size:12px">'+l+'</div></div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px">'+tl('mfg',M.length,'قيد التصنيع','#FAEEDA','#854F0B')+tl('wait',WS.length,'بانتظار التصنيع','#EFEFEF','#4A4A4A')+tl('nodue',ND.length,'بانتظار موعد','#EFEFEF','#4A4A4A')+'</div>';
+    if(['mfg','wait','nodue'].includes(LDV)) h+='<div class="hint" style="margin:6px 2px">'+(LDV==='mfg'?'قيد التصنيع · لسه داخل المصنع':LDV==='wait'?'بانتظار التصنيع · ليها موعد ولسه ما بدأش':'بانتظار موعد المصنع')+' · للاطلاع · اضغط على الطلب لتفاصيله ومراحله</div>'; }
   h+='<div class="sb">'+list.map(o=>{
     const wo=(o.photos||[]).length?'<button class="gh" onclick="event.stopPropagation();viewPhotos('+o.row+',0)">📄 أمر التشغيل</button>':'';
+    if(LDV==='mfg'||LDV==='wait'||LDV==='nodue') return card(o, wo?'<div class="qb">'+wo+'</div>':'');
     if(LDV==='cnt') return card(o, (wo?'<div class="qb">'+wo+'</div>':'')+cntForm(o,'cl'));
     const b=[wo]; b.push('<button class="ok" onclick="event.stopPropagation();ldProof('+o.row+')">📷 إثبات التحميل</button>');
     return card(o, '<div class="qb">'+b.join('')+'</div>');
   }).join('')+'</div>';
-  if(!list.length) h+='<div class="empty"><div class="ic">✅</div>'+(LDV==='load'?'مفيش طلبات متجردة مستنية إثبات تحميل':'مفيش طلبات بانتظار الجرد')+'</div>';
+  if(!list.length) h+='<div class="empty"><div class="ic">✅</div>'+(LDV==='load'?'مفيش طلبات متجردة مستنية إثبات تحميل':LDV==='mfg'?'مفيش طلبات قيد التصنيع':LDV==='wait'?'مفيش طلبات بانتظار التصنيع':LDV==='nodue'?'مفيش طلبات بانتظار موعد':'مفيش طلبات بانتظار الجرد')+'</div>';
   return h;
 }
 
@@ -2330,6 +2340,7 @@ const FW_WF={
   fin:{t:'خلص اليوم',c:'#0B7A4B',fn:o=>o.actual===D.today},
   ldt:{t:'اتحمّل اليوم',c:'#0B7A4B',fn:o=>o.whLoaded&&o.loadDate===D.today},
   loaded:{t:'تم التحميل',c:'#5C8C6E',fn:o=>o.whLoaded},
+  nodue:{t:'بانتظار موعد',c:'#4A4A4A',fn:o=>true}, // ld3 (12 ديسمبر): خانة لوحدها عند أكرم
   wait:{t:'بانتظار التصنيع',c:'#6E7268',fn:o=>true}, // wtwh (8 ديسمبر): باقي طلبات المصنع اللي لسه ما بدأش تصنيعها
   mfg:{t:'قيد التصنيع',c:'#9A7612',fn:o=>true} // mfgwh (7 ديسمبر): طلبات لسه جوه المصنع — مشاهدة + أمر التشغيل بس
 };
@@ -2525,10 +2536,10 @@ async function fwMakeReport(type){
   }
 }
 function fwWarehouse(){
-  const W=fwWh(), M=whMfg(), WT=wtOn()?whWait():[]; if (FW.wf==='wait'&&!wtOn()) FW.wf='ready';
-  const src=id=>id==='mfg'?M:id==='wait'?WT:W;
+  const L3=ld3On(), W=fwWh(), M=whMfg(), WA=wtOn()?whWait():[], WT=L3?WA.filter(o=>!!o.due):WA, ND=L3?WA.filter(o=>!o.due):[]; if (FW.wf==='wait'&&!wtOn()) FW.wf='ready'; if (FW.wf==='nodue'&&!L3) FW.wf='ready';
+  const src=id=>id==='mfg'?M:id==='wait'?WT:id==='nodue'?ND:W;
   const f=FW_WF[FW.wf]||FW_WF.ready, q=FW.wq; let pool=src(FW.wf).filter(f.fn).filter(o=>fwMatch(o,q));
-  let h='<div class="fw">'+fwTiles(Object.entries(FW_WF).filter(([id])=>(id!=='fin'||FW.wf==='fin')&&(id!=='wait'||wtOn())).map(([id,x])=>({id,t:x.t,c:x.c,n:src(id).filter(x.fn).length})),FW.wf,'fwSetW')+fwSearch('fw_wq',q);
+  let h='<div class="fw">'+fwTiles(Object.entries(FW_WF).filter(([id])=>(id!=='fin'||FW.wf==='fin')&&(id!=='wait'||wtOn())&&(id!=='nodue'||L3)).map(([id,x])=>({id,t:x.t,c:x.c,n:src(id).filter(x.fn).length})),FW.wf,'fwSetW')+fwSearch('fw_wq',q);
   if (role()!=='rep') h+=fwRepBar();
   if (FW.wr && role()!=='rep'){
     const s=FW.wrs||'all', P=D.orders.filter(o=>(o.done||inLA(o))&&!o.cancelled&&o.rep===FW.wr&&(s==='all'||(s==='ready'?!o.whLoaded:o.whLoaded))).filter(o=>fwMatch(o,q)), R=P.filter(o=>!o.whLoaded), Ld=P.filter(o=>o.whLoaded);
@@ -2540,7 +2551,7 @@ function fwWarehouse(){
     if (!P.length) h+='<div class="fw-active" style="justify-content:center;margin-top:20px">لا توجد طلبات هنا</div>';
     return fwSplit(h+'</div>');
   }
-  h+='<div class="fw-active"><span>بتشوف «'+f.t+'» · '+fwReq(pool.length)+'</span><span>'+(FW.wf==='mfg'?'لسه داخل المصنع · للاطلاع وتجهيز السند':FW.wf==='wait'?'لسه ما بدأش تصنيعها · للاطلاع':'اللي اتحمّل من أكتر من 7 أيام في الأرشيف')+'</span></div>';
+  h+='<div class="fw-active"><span>بتشوف «'+f.t+'» · '+fwReq(pool.length)+'</span><span>'+(FW.wf==='mfg'?'لسه داخل المصنع · للاطلاع وتجهيز السند':FW.wf==='nodue'?'المصنع لسه ما حددش موعد · للاطلاع':FW.wf==='wait'?'لسه ما بدأش تصنيعها · للاطلاع':'اللي اتحمّل من أكتر من 7 أيام في الأرشيف')+'</span></div>';
   if (FW.wf==='wait'){
     const WTS=[['all','الكل',o=>true],['sched','مجدول',o=>fwSt(o).k==='sched'&&!fwSt(o).late],['wait','بانتظار موعد',o=>fwSt(o).k==='wait'],['late','متأخر',o=>!!fwSt(o).late]], cur=FW.wts||'all';
     h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">'+WTS.map(x=>'<button type="button" onclick="FW.wts=\''+x[0]+'\';render()" style="font:13px Arial;padding:5px 12px;border-radius:16px;border:1px solid '+(cur===x[0]?'#6E7268':'#DDD')+';background:'+(cur===x[0]?'#EEEFEC':'#fff')+';color:'+(x[0]==='late'?'#C0352B':'#333')+'">'+x[1]+' '+pool.filter(x[2]).length+'</button>').join('')+'</div>';
