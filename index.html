@@ -4117,6 +4117,71 @@ function ldGal(){
   },true);
 })();
 </script>
+<script>
+/* srch1 (12 ديسمبر): بحث متقدم في الأرشيف — من غير سقف، في كل بيانات الطلب (الجوال والملاحظات والأصناف)، بفلاتر الحالة والمندوب والفترة، و«اعرض أكتر» */
+(function(){
+var AR=null, arT=null;
+var ST=[['all','الكل'],['open','مفتوح'],['late','متأخر'],['ready','جاهز للتحميل'],['loaded','تم التحميل'],['cancelled','ملغي']];
+function mStart(d,k){ var p=d.split('-').map(Number); return new Date(Date.UTC(p[0],p[1]-1+k,1)).toISOString().slice(0,10); }
+function mEnd(d,k){ var p=d.split('-').map(Number); return new Date(Date.UTC(p[0],p[1]+k,0)).toISOString().slice(0,10); }
+function arReps(){ var s={}; (D.orders||[]).forEach(function(o){ if(o.rep) s[o.rep]=1; }); ((AR&&AR.rows)||[]).forEach(function(o){ if(o.rep) s[o.rep]=1; }); return Object.keys(s).sort(); }
+function canRep(){ return role()!=='rep' || !!(D.user&&D.user.lead); }
+function chip(on,txt,js){ return '<button type="button" onclick="'+js+'" style="flex:none;font:13px Arial;padding:6px 12px;border-radius:16px;border:1px solid '+(on?'#065A36':'#DDD')+';background:'+(on?'#E3F0E8':'#fff')+';color:'+(on?'#065A36':'#333')+'">'+txt+'</button>'; }
+function line(h){ return '<div style="display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;-webkit-overflow-scrolling:touch">'+h+'</div>'; }
+function has(){ return !!(AR.q.trim()||AR.st!=='all'||AR.rep||AR.from||AR.to); }
+function draw(){
+  var b=document.getElementById('ar_res'); if(!b) return; var h='';
+  if(!has()) h='<div class="hint" style="margin:14px 2px">اكتب اسم العميل أو رقم الأوردر أو الجوال، أو اختار فلتر · البحث في كل الطلبات من أول يوم.</div>';
+  else if(AR.busy&&!AR.rows.length) h='<div class="hint" style="margin:14px 2px">جاري البحث…</div>';
+  else if(AR.err) h='<div class="empty">'+esc(AR.err)+'</div>';
+  else {
+    h='<div style="font-size:13px;color:var(--mut);margin:10px 2px 6px">'+AR.total+' طلب'+(AR.total>AR.rows.length?' · ظاهر '+AR.rows.length:'')+'</div>';
+    h+=AR.rows.length?AR.rows.map(function(o){ return card(o); }).join(''):'<div class="empty">مفيش طلبات بالبحث ده</div>';
+    if(AR.total>AR.rows.length) h+='<button class="btn lt" onclick="arMore()" style="margin-top:8px">'+(AR.busy?'جاري التحميل…':'اعرض أكتر · باقي '+(AR.total-AR.rows.length))+'</button>';
+  }
+  b.innerHTML=h;
+}
+function filters(){
+  var h=line(ST.map(function(s){ return chip(AR.st===s[0],s[1],"arSet('st','"+s[0]+"')"); }).join(''));
+  var P=[['','كل الفترات'],['m0','الشهر ده'],['m1','الشهر اللي فات'],['c','فترة…']];
+  h+=line(P.map(function(p){ return chip(AR.per===p[0],p[1],"arPer('"+p[0]+"')"); }).join(''));
+  var di='style="flex:1;min-width:0;font:14px Arial;padding:7px;border:1px solid var(--bd);border-radius:10px;background:#fff"';
+  if(AR.per==='c') h+='<div style="display:flex;gap:8px;margin-top:6px;align-items:center;font-size:13px">من <input type="date" value="'+AR.from+'" onchange="arSet(\'from\',this.value)" '+di+'> لـ <input type="date" value="'+AR.to+'" onchange="arSet(\'to\',this.value)" '+di+'></div>';
+  if(canRep()) h+='<div style="margin-top:8px"><select onchange="arSet(\'rep\',this.value)" style="width:100%;font:14px Arial;padding:9px;border:1px solid var(--bd);border-radius:12px;background:#fff"><option value="">كل المناديب</option>'+arReps().map(function(r){ return '<option value="'+esc(r)+'"'+(AR.rep===r?' selected':'')+'>'+esc(r)+'</option>'; }).join('')+'</select></div>';
+  return h;
+}
+function sheet(){
+  openSheet('<h3>البحث في الأرشيف</h3><div class="sub">كل الطلبات من أول يوم · في الاسم والرقم والجوال والملاحظات والأصناف</div>'+
+    '<div class="fw-srch"><label>⌕<input id="ar_q" value="'+esc(AR.q)+'" placeholder="اسم العميل، رقم الأوردر، الجوال…" oninput="arQ(this.value)" autocomplete="off"></label></div>'+
+    '<div id="ar_f">'+filters()+'</div><div id="ar_res"></div><button class="btn ghost" onclick="closeSheet()" style="margin-top:10px">إغلاق</button>');
+  draw();
+}
+async function run(more){
+  if(!AR) return; if(!has()){ AR.rows=[]; AR.total=0; draw(); return; }
+  var my=++AR.seq; AR.busy=true; AR.err=''; if(!more){ AR.rows=[]; AR.total=0; } draw();
+  try{
+    var r=await call('appArchiveSearch', BOOT.k, AR.q.trim(), {st:AR.st, rep:AR.rep, from:AR.from||null, to:AR.to||null, limit:50, offset:more?AR.rows.length:0});
+    if(!AR||my!==AR.seq) return;
+    if(Array.isArray(r)) r={rows:r,total:r.length};
+    archKeep(r.rows||[]); AR.rows=more?AR.rows.concat(r.rows||[]):(r.rows||[]); AR.total=Number(r.total)||AR.rows.length;
+  }catch(e){ if(AR&&my===AR.seq) AR.err=errMsg(e); }
+  if(AR&&my===AR.seq){ AR.busy=false; draw(); }
+}
+window.arOpen=function(q){ AR={q:String(q||''),st:'all',rep:'',from:'',to:'',per:'',rows:[],total:0,busy:false,err:'',seq:0}; sheet(); run(false); };
+window.arQ=function(v){ if(!AR) return; AR.q=v; clearTimeout(arT); arT=setTimeout(function(){ run(false); },350); };
+window.arSet=function(k,v){ if(!AR) return; AR[k]=v; var f=document.getElementById('ar_f'); if(f) f.innerHTML=filters(); if(AR.per!=='c'||k==='st'||k==='rep'||(AR.from&&AR.to)) run(false); };
+window.arPer=function(p){ if(!AR) return; var t=D.today; AR.per=p; if(p==='m0'){ AR.from=mStart(t,0); AR.to=mEnd(t,0); } else if(p==='m1'){ AR.from=mStart(t,-1); AR.to=mEnd(t,-1); } else if(p===''){ AR.from=''; AR.to=''; } else { AR.from=''; AR.to=''; }
+  var f=document.getElementById('ar_f'); if(f) f.innerHTML=filters(); if(p!=='c') run(false); };
+window.arMore=function(){ if(AR&&!AR.busy) run(true); };
+/* زراير «بحث في الأرشيف» القديمة بقت تفتح البحث المتقدم */
+window.ordArchSearch=function(){ arOpen(S.q.trim()); };
+window.fwArchSearch=function(side){ arOpen(side==='F'?FW.q:FW.wq); };
+window.ldArchSearch=function(){ arOpen(LDQ.trim()); };
+var ADV='<button type="button" onclick="arOpen(\'\')" style="flex:none;margin-inline-start:6px;font:13px Arial;padding:0 12px;border-radius:12px;border:1px solid var(--bd);background:#fff;color:#065A36;white-space:nowrap">⚙ بحث متقدم</button>';
+var fs0=window.fwSearch; window.fwSearch=function(id,q){ return fs0(id,q).replace(/<\/label><\/div>$/, '</label>'+ADV+'</div>'); };
+var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocomplete="off"></label></div>', 'autocomplete="off"></label>'+ADV+'</div>'); };
+})();
+</script>
 </body>
 </html>
 
