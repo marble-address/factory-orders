@@ -1742,17 +1742,26 @@ function openSheet(html){ $('sheet').innerHTML=html; document.body.classList.add
 })();
 /* ---------- مين أونلاين (للمدير بس) ---------- */
 const ONLINE_MS = 3*60*1000;
-function onlineSplit(){ const L=(D&&D.online)||[], now=D.now||Date.now(); return { on:L.filter(x=>now-x.t<ONLINE_MS), off:L.filter(x=>now-x.t>=ONLINE_MS) }; }
+/* pres1 (12 ديسمبر): «مين أونلاين» رجعت — كل موبايل يبعت «أنا هنا» كل دقيقة لـ Supabase، والمدير بيستلم القايمة */
+const PRES={list:null,now:0,at:0};
+function presCall(ping){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('no config')); return fetch(c.url+'/rest/v1/rpc/factory_presence',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({p_code:BASEK,p_ping:!!ping})}).then(r=>r.ok?r.json():Promise.reject(new Error('presence '+r.status))); }
+function presTick(ping){ if(document.hidden&&ping) return Promise.resolve(); return presCall(ping).then(p=>{ if(p&&Array.isArray(p.online)){ PRES.list=p.online; PRES.now=p.now||Date.now(); PRES.at=Date.now(); drawOnline(); } }).catch(()=>{}); }
+setTimeout(()=>presTick(true),2500); setInterval(()=>presTick(true),60000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) presTick(true); });
+function onlList(){ return (D&&D.online)||(BOOT&&BOOT.k===BASEK?PRES.list:null); }
+function onlNow(){ return (D&&D.online&&D.now)||(PRES.now?PRES.now+(Date.now()-PRES.at):Date.now()); }
+function onlClock(t){ try{ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(t)); const H=+p.find(x=>x.type==='hour').value%24, M=p.find(x=>x.type==='minute').value; const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh'}).format(new Date(t)); return (d!==D.today?dm(d)+' ':'')+((H%12)||12)+':'+M+' '+(H<12?'ص':'م'); }catch(e){ return ''; } }
+function onlineSplit(){ const L=onlList()||[], now=onlNow(); return { on:L.filter(x=>now-x.t<ONLINE_MS), off:L.filter(x=>now-x.t>=ONLINE_MS) }; }
 function drawOnline(){
   const b=$('onl'); if (!b) return;
   if (!D) { b.style.display='none'; return; }
   const st = loading ? 'ld' : (lastLoad && Date.now()-lastLoad<150000 ? 'ok' : 'off');
-  const txt = st==='ld' ? 'جارٍ التحديث…' : D.online ? onlineSplit().on.length+' أونلاين' : (st==='ok' ? 'محدّث' : 'غير محدّث');
+  const txt = st==='ld' ? 'جارٍ التحديث…' : onlList() ? onlineSplit().on.length+' أونلاين' : (st==='ok' ? 'محدّث' : 'غير محدّث');
   b.style.display='flex'; b.className='onl s-'+st; b.innerHTML='<i></i>'+txt;
   const r=$('rf'); if (r) { r.style.display='flex'; r.classList.toggle('spin', st==='ld'); }
   if ($('olList')) $('olList').innerHTML=onlineList();
 }
-function onlTap(){ if (D && D.online && !loading) showOnline(); else manualRefresh(); }
+function onlTap(){ if (D && onlList() && !loading) showOnline(); else manualRefresh(); }
 function manualRefresh(){ if (loading || !D) return; S.open={'متأخر':true}; lastSig=''; if (S.tab==='orders' && $('secs')) renderSections(); load(true); }
 setInterval(drawOnline, 15000);
 document.addEventListener('visibilitychange', drawOnline);
@@ -1763,15 +1772,15 @@ function agoTxt(ms){
   const d=Math.floor(h/24); return d===1 ? 'من يوم' : d===2 ? 'من يومين' : 'من '+d+' أيام';
 }
 function onlineList(){
-  const now=D.now||Date.now(), sp=onlineSplit();
-  const row=(x,off)=>'<div class="ol'+(off?' off':'')+'"><span><b>●</b>'+esc(x.n)+(x.r?' <span class="r">· '+esc(x.r)+'</span>':'')+'</span><span class="w">'+agoTxt(now-x.t)+'</span></div>';
+  const now=onlNow(), sp=onlineSplit();
+  const row=(x,off)=>'<div class="ol'+(off?' off':'')+'"><span><b>●</b>'+esc(x.n)+(x.r?' <span class="r">· '+esc(x.r)+'</span>':'')+'</span><span class="w">'+agoTxt(now-x.t)+(off?' · '+onlClock(x.t):'')+'</span></div>';
   let h='<div class="olh">فاتحين التطبيق دلوقتي</div>'+(sp.on.length? sp.on.map(x=>row(x,0)).join('') : '<div class="ol off">محدش فاتح التطبيق دلوقتي</div>');
   if (sp.off.length) h+='<div class="olh">آخر ظهور</div>'+sp.off.map(x=>row(x,1)).join('');
   return h;
 }
 async function showOnline(){
-  openSheet('<h3>مين أونلاين</h3><div class="sub">بيتحدّث كل دقيقتين تقريبًا</div><div id="olList">'+onlineList()+'</div>');
-  try { const p=await call('appPresence', BASEK); D.online=p.online; D.now=p.now; drawOnline(); } catch(e){}
+  openSheet('<h3>مين أونلاين</h3><div class="sub">بيتحدّث كل دقيقة تقريبًا</div><div id="olList">'+onlineList()+'</div>');
+  presTick(false);
 }
 /* ---------- رسالة ترحيب بالنظام الجديد (مرة واحدة على كل موبايل) ---------- */
 let welDone=false;
