@@ -4118,7 +4118,7 @@ function ldGal(){
 })();
 </script>
 <script>
-/* srch1 (12 ديسمبر): بحث متقدم في الأرشيف — من غير سقف، في كل بيانات الطلب (الجوال والملاحظات والأصناف)، بفلاتر الحالة والمندوب والفترة، و«اعرض أكتر» */
+/* srch1 (12 ديسمبر): بحث متقدم في الأرشيف — من غير سقف، في كل بيانات الطلب (الملاحظات والسواق وتفاصيل الأعمال الفنية)، بفلاتر الحالة والمندوب والفترة، و«اعرض أكتر» */
 (function(){
 var AR=null, arT=null;
 var ST=[['all','الكل'],['open','مفتوح'],['late','متأخر'],['ready','جاهز للتحميل'],['loaded','تم التحميل'],['cancelled','ملغي']];
@@ -4131,7 +4131,7 @@ function line(h){ return '<div style="display:flex;gap:6px;overflow-x:auto;paddi
 function has(){ return !!(AR.q.trim()||AR.st!=='all'||AR.rep||AR.from||AR.to); }
 function draw(){
   var b=document.getElementById('ar_res'); if(!b) return; var h='';
-  if(!has()) h='<div class="hint" style="margin:14px 2px">اكتب اسم العميل أو رقم الأوردر أو الجوال، أو اختار فلتر · البحث في كل الطلبات من أول يوم.</div>';
+  if(!has()) h='<div class="hint" style="margin:14px 2px">اكتب اسم العميل أو رقم الأوردر أو أي كلمة من الملاحظات، أو اختار فلتر · البحث في كل الطلبات من أول يوم.</div>';
   else if(AR.busy&&!AR.rows.length) h='<div class="hint" style="margin:14px 2px">جاري البحث…</div>';
   else if(AR.err) h='<div class="empty">'+esc(AR.err)+'</div>';
   else {
@@ -4151,8 +4151,8 @@ function filters(){
   return h;
 }
 function sheet(){
-  openSheet('<h3>البحث في الأرشيف</h3><div class="sub">كل الطلبات من أول يوم · في الاسم والرقم والجوال والملاحظات والأصناف</div>'+
-    '<div class="fw-srch"><label>⌕<input id="ar_q" value="'+esc(AR.q)+'" placeholder="اسم العميل، رقم الأوردر، الجوال…" oninput="arQ(this.value)" autocomplete="off"></label></div>'+
+  openSheet('<h3>البحث في الأرشيف</h3><div class="sub">كل الطلبات من أول يوم · في الاسم والأرقام والمندوب والملاحظات والسواق</div>'+
+    '<div class="fw-srch"><label>⌕<input id="ar_q" value="'+esc(AR.q)+'" placeholder="اسم العميل، رقم الأوردر، كلمة من الملاحظات…" oninput="arQ(this.value)" autocomplete="off"></label></div>'+
     '<div id="ar_f">'+filters()+'</div><div id="ar_res"></div><button class="btn ghost" onclick="closeSheet()" style="margin-top:10px">إغلاق</button>');
   draw();
 }
