@@ -1411,15 +1411,21 @@ let LDV='cnt';
 const LD3_ALL=true; // (12 ديسمبر) اتفتح للكل
 function ld3On(){ try{ return LD3_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
 function ldSet(v){ LDV=v; render(); }
+/* ldp1 (12 ديسمبر): «٢ · للتحميل» يعدّ اللي في منطقة التحميل بس (زي شاشة المستودع)، واللي اتحمّل من غير صور إثبات بيظهر في سطر تنبيه لوحده. LDP_ALL=false = على شاشة المدير و«جرّب كـ» بس */
+const LDP_ALL=false;
+function ldpOn(){ try{ return LDP_ALL || role()==='admin' || !!(D&&D.as); }catch(e){ return false; } }
 function ldView(){
   const t=D.today;
   const todo=D.orders.filter(o=>inLA(o)&&!cntHas(o)).sort((a,b)=>String(laDay(a)).localeCompare(String(laDay(b)))||a.row-b.row);
-  const load=D.orders.filter(o=>ldMineCan(o)&&!ldHas(o)).sort((a,b)=>String(((a.cnt||{}).at)||'').localeCompare(String(((b.cnt||{}).at)||'')));
+  const load0=D.orders.filter(o=>ldMineCan(o)&&!ldHas(o)), LDP=ldpOn(), pend=LDP?load0.filter(o=>o.whLoaded):[];
+  const load=(LDP?load0.filter(o=>!o.whLoaded):load0).sort((a,b)=>String(((a.cnt||{}).at)||'').localeCompare(String(((b.cnt||{}).at)||'')));
   const L3=ld3On(), M=L3?whMfg():[], WS=L3?whWait().filter(o=>!!o.due):[], ND=L3?whWait().filter(o=>!o.due):[];
-  if(!L3&&!['cnt','load'].includes(LDV)) LDV='cnt';
-  const list=LDV==='load'?load:LDV==='mfg'?M:LDV==='wait'?WS:LDV==='nodue'?ND:todo;
+  if(!L3&&!['cnt','load','pend'].includes(LDV)) LDV='cnt';
+  if(LDV==='pend'&&!pend.length) LDV='load';
+  const list=LDV==='pend'?pend:LDV==='load'?load:LDV==='mfg'?M:LDV==='wait'?WS:LDV==='nodue'?ND:todo;
   let h='<div class="hello"><div class="h">التحميل</div><div class="d">'+longDate(t)+'</div></div>';
   h+='<div class="kpis k2"><div class="kpi k-wh'+(LDV==='cnt'?' on':'')+(todo.length?'':' zero')+'" onclick="ldSet(\'cnt\')"><div class="n">'+todo.length+'</div><div class="l">١ · للجرد</div></div><div class="kpi k-done'+(LDV==='load'?' on':'')+(load.length?'':' zero')+'" onclick="ldSet(\'load\')"><div class="n">'+load.length+'</div><div class="l">٢ · للتحميل</div></div></div>';
+  if(pend.length) h+='<div onclick="ldSet(\'pend\')" style="cursor:pointer;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:'+(LDV==='pend'?'#F6DCD8':'#FCEBE8')+';color:#C0352B;font-size:13px;text-align:center'+(LDV==='pend'?';outline:1.5px solid #C0352B':'')+'">⚠ اتحمّل بدون صور إثبات · '+pend.length+(LDV==='pend'?'':' · ارفع الصور')+'</div>';
   if(L3){ const tl=(id,n,l,bg,fg)=>'<div onclick="ldSet(\''+id+'\')" style="cursor:pointer;text-align:center;border-radius:12px;padding:8px 4px;background:'+bg+';color:'+fg+';border:'+(LDV===id?'2px solid '+fg:'2px solid transparent')+(n?'':';opacity:.6')+'"><div style="font-size:20px">'+n+'</div><div style="font-size:12px">'+l+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px">'+tl('mfg',M.length,'قيد التصنيع','#FAEEDA','#854F0B')+tl('wait',WS.length,'بانتظار التصنيع','#EFEFEF','#4A4A4A')+tl('nodue',ND.length,'بانتظار موعد','#EFEFEF','#4A4A4A')+'</div>';
     if(['mfg','wait','nodue'].includes(LDV)) h+='<div class="hint" style="margin:6px 2px">'+(LDV==='mfg'?'قيد التصنيع · لسه داخل المصنع':LDV==='wait'?'بانتظار التصنيع · ليها موعد ولسه ما بدأش':'بانتظار موعد المصنع')+' · للاطلاع · اضغط على الطلب لتفاصيله ومراحله</div>'; }
@@ -1430,7 +1436,7 @@ function ldView(){
     const b=[wo]; b.push('<button class="ok" onclick="event.stopPropagation();ldProof('+o.row+')">📷 إثبات التحميل</button>');
     return card(o, '<div class="qb">'+b.join('')+'</div>');
   }).join('')+'</div>';
-  if(!list.length) h+='<div class="empty"><div class="ic">✅</div>'+(LDV==='load'?'مفيش طلبات متجردة مستنية إثبات تحميل':LDV==='mfg'?'مفيش طلبات قيد التصنيع':LDV==='wait'?'مفيش طلبات بانتظار التصنيع':LDV==='nodue'?'مفيش طلبات بانتظار موعد':'مفيش طلبات بانتظار الجرد')+'</div>';
+  if(!list.length) h+='<div class="empty"><div class="ic">✅</div>'+(LDV==='pend'?'مفيش طلبات اتحمّلت من غير صور إثبات':LDV==='load'?'مفيش طلبات متجردة مستنية إثبات تحميل':LDV==='mfg'?'مفيش طلبات قيد التصنيع':LDV==='wait'?'مفيش طلبات بانتظار التصنيع':LDV==='nodue'?'مفيش طلبات بانتظار موعد':'مفيش طلبات بانتظار الجرد')+'</div>';
   return h;
 }
 
