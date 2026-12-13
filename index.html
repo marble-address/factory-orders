@@ -1699,8 +1699,8 @@ function summaryReps(){
 function pickRep(i){ S.rep=window._reps[i]; S.q=''; go('orders'); }
 function wkStart(d){ return addDays(d, -((dow(d)+1)%7)); }
 function n2(x){ return (Math.round(x*100)/100).toLocaleString('en-US'); }
-const productionFields = [["bridge","جسر","M2","b"],["bridgeLm","جسر","LM","bl"],["manualLm","Manual","LM","ml"],["art","أعمال فنية","LM","a"],["barm","ماكينة البرم","LM","br"]];
-const quantityTotals = () => ({b:0,bl:0,ml:0,a:0,br:0});
+const productionFields = [["bridge","جسر","M2","b"],["bridgeLm","جسر","LM","bl"],["manualLm","Manual","LM","ml"],["art","أعمال فنية","LM","a"],["barm","ماكينة البرم","LM","br"],["vanity","مغاسل","LM","v"]]; // van1 (13 ديسمبر): مغاسل م.ط
+const quantityTotals = () => ({b:0,bl:0,ml:0,a:0,br:0,v:0});
 const BARM_ALL=true; // barm1 (6 ديسمبر): خانة ماكينة البرم على شاشة المدير الأول
 function barmShow(f){ return f[0]!=="barm"||BARM_ALL||!!(D&&D.users&&D.users.length); }
 function addProductionQuantities(totals, order){
@@ -3227,9 +3227,9 @@ function rpBody(){
     '<div class="rp-card"><div class="rp-k">ما زال في المصنع</div><div class="rp-v">'+c.open+'</div><div class="rp-s">'+(c.late?'<span class="rp-red">منها '+c.late+' متأخر</span>':'لا يوجد متأخر')+'</div></div>'+
     '<div class="rp-card"><div class="rp-k">ملغي</div><div class="rp-v rp-mut">'+c.cx+'</div><div class="rp-s">غير محسوب في الإنجاز</div></div></div>';
   const Q=R.qty, note={all:'كل طلبات الفترة',cut:'الطلبات التي تم قصها',pending:'ضغط المصنع القادم'}[RP.status];
-  const tiles=[['جسر','م²',Q.b],['مانوال','م²',Q.m],['جسر','م.ط',Q.bl],['مانوال','م.ط',Q.ml],['أعمال فنية','م.ط',Q.a],['ماكينة البرم','م.ط',Q.br||0]];
+  const tiles=[['جسر','م²',Q.b],['مانوال','م²',Q.m],['جسر','م.ط',Q.bl],['مانوال','م.ط',Q.ml],['أعمال فنية','م.ط',Q.a],['ماكينة البرم','م.ط',Q.br||0],['مغاسل','م.ط',Q.v||0,1]];
   h+='<div class="rp-card rp-sec"><div class="rp-h"><span>الأمتار</span><small>'+note+'</small></div><div class="rp-tiles">'+
-    tiles.map(x=>'<div class="rp-tile"><div class="rp-k">'+x[0]+'</div><div class="rp-tv">'+rpN(x[2])+' <small>'+x[1]+'</small></div></div>').join('')+'</div>'+
+    tiles.map(x=>'<div class="rp-tile"'+(x[3]?' style="grid-column:1/-1"':'')+'><div class="rp-k">'+x[0]+'</div><div class="rp-tv">'+rpN(x[2])+' <small>'+x[1]+'</small></div></div>').join('')+'</div>'+
     (R.noQty?'<div class="rp-warn">⚠ '+R.noQty+' طلب في الفترة بدون كميات — غير داخلة في الأمتار</div>':'')+'</div>';
   const ot=R.ontime, n=ot.on+ot.early+ot.late, pc=x=>n?Math.round(x/n*100):0;
   const bars=[['في موعدها',ot.on,'var(--g)'],['قبل موعدها',ot.early,'#2F6DB5'],['متأخرة',ot.late,'var(--late)']];
