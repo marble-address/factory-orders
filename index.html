@@ -4281,7 +4281,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
 /* np1 (13 ديسمبر): قائمة الضبط ☰ — الإشعارات (حالة الجهاز + أنواع الإشعارات) + تحديث التطبيق — شاشة محمود أبوسيف بس دلوقتي */
 (function(){
   const css=document.createElement('style');
-  css.textContent='#npB.rf{background:rgba(216,189,106,.95);color:#03311F}#npOv{position:fixed;inset:0;z-index:40;background:rgba(3,49,31,.38);display:none}#npOv.on{display:block}'+
+  css.textContent='body.np-on #onl,body.np-on #itB,body.np-on #rf{display:none!important}#npB.rf{background:rgba(216,189,106,.95);color:#03311F}#npOv{position:fixed;inset:0;z-index:40;background:rgba(3,49,31,.38);display:none}#npOv.on{display:block}'+
   '#npDr{position:fixed;top:0;bottom:0;right:0;width:min(84vw,380px);z-index:41;background:#fff;box-shadow:-6px 0 24px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .22s ease;overflow-y:auto}#npDr.on{transform:none}'+
   '#npDr .dh{background:linear-gradient(135deg,#03311F,#065A36);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:10px}#npDr .av{width:42px;height:42px;border-radius:50%;background:#D8BD6A;color:#03311F;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}'+
   '#npDr .dh .nm{font-size:15px}#npDr .dh .rl{font-size:12px;color:#E9DDB8}#npDr .x{margin-right:auto;background:none;border:0;color:#fff;font-size:20px;padding:6px;cursor:pointer}'+
@@ -4305,6 +4305,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
   function prefsCall(args){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('مفيش اتصال')); return fetch(c.url+'/rest/v1/rpc/factory_notif_prefs',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_code:BASEK},args||{}))}).then(r=>r.ok?r.json():Promise.reject(new Error('تعذر الحفظ'))); }
   function ensureBtn(){
     let b=document.getElementById('npB'); const bell=document.getElementById('bellB');
+    document.body.classList.toggle('np-on', allowed());
     if(!allowed()){ if(b) b.style.display='none'; return; }
     if(!b&&bell){ b=document.createElement('button'); b.id='npB'; b.className='rf'; b.setAttribute('aria-label','قائمة الضبط'); b.onclick=npOpen;
       b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
@@ -4317,6 +4318,12 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
     const u=D.user, st=devState(), on=st==='on';
     const role=(typeof ROLE_LABEL!=='undefined'&&ROLE_LABEL[u.role])||u.role, dep=u.dept?(' · '+u.dept):'';
     let h='<div class="dh"><div class="av">'+esc((u.name||'؟').charAt(0))+'</div><div><div class="nm">'+esc(u.name)+'</div><div class="rl">'+esc(role+dep)+'</div></div><button class="x" onclick="npClose()" aria-label="إغلاق">✕</button></div>';
+    /* np2: البحث و«مين أونلاين» دخلوا القائمة علشان الهيدر يفضى */
+    const itB=document.getElementById('itB'), hasIt=!!(itB&&itB.style.display!=='none'&&typeof openItems==='function');
+    let onN=null; try{ if(typeof onlList==='function'&&onlList()) onN=onlineSplit().on.length; }catch(e){}
+    if(hasIt||onN!==null){ h+='<div class="sec">أدوات</div>';
+      if(hasIt) h+='<button class="row" onclick="npGo(\'it\')"><div class="ic">🔍</div><div class="tx">البحث في الأصناف<small>أصناف أودو بالكود والاسم والسعر</small></div></button>';
+      if(onN!==null) h+='<button class="row" onclick="npGo(\'onl\')"><div class="ic">👥</div><div class="tx">مين أونلاين ('+onN+')<small>المتصلين دلوقتي وآخر ظهور</small></div></button>'; }
     h+='<div class="sec">الإشعارات</div>';
     if(on) h+='<div class="st ok"><i></i><div class="tx">الإشعارات مفعّلة على هذا الجهاز<small>بتوصلك على شاشة القفل حتى والتطبيق مقفول</small></div></div><button class="btn gh" onclick="npTest()">🔔 إرسال إشعار تجربة</button>';
     else {
@@ -4332,11 +4339,12 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
       '<div class="row"><div class="ic">📢</div><div class="tx">الإشعارات العامة<small>إعلانات وتحديثات التطبيق</small></div>'+t('gen')+'</div>'+
       '<div class="sec">التطبيق</div>'+
       '<button class="row" onclick="npReload()"><div class="ic">↻</div><div class="tx">تحديث التطبيق<small>يجيب آخر نسخة فورًا</small></div></button>'+
-      '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np1</span></div>';
+      '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np2</span></div>';
     dr.innerHTML=h;
   }
   window.npOpen=function(){ if(!allowed()) return; draw(); ov.classList.add('on'); dr.classList.add('on');
     prefsCall().then(r=>{ PF={msg:r.msg!==false,gen:r.gen!==false}; PFok=true; if(dr.classList.contains('on')) draw(); }).catch(e=>toast(errMsg(e),true)); };
+  window.npGo=function(w){ npClose(); setTimeout(()=>{ try{ if(w==='it') openItems(); else if(w==='onl') showOnline(); }catch(e){ toast(errMsg(e),true); } },230); };
   window.npClose=function(){ ov.classList.remove('on'); dr.classList.remove('on'); };
   window.npToggle=function(k){ if(!PFok||PFbusy) return; const v=!PF[k]; PF[k]=v; PFbusy=true; draw();
     prefsCall(k==='msg'?{p_msg:v}:{p_gen:v}).then(r=>{ PF={msg:r.msg!==false,gen:r.gen!==false}; toast(v?'اتفعّلت ✓':'اتقفلت على الشاشة — هتفضل توصلك في الجرس'); })
