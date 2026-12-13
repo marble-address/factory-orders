@@ -3523,17 +3523,18 @@ function itCat(c){ c=String(c||''); if(c.indexOf('مغاسل')>=0) return 'مغ�
   return 'أخرى'; }
 function itNorm(s){ return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/×/g,'*').replace(/\s+/g,' '); }
-function itBtn(){ const b=$('itB'); if(b) b.style.display=(D&&D.items)?'flex':'none'; }
+function itBtn(){ const b=$('itB'); if(b) b.style.display=(D&&D.user&&D.user.role!=='tv')?'flex':'none'; } /* it2: أكواد وأسعار الأصناف لكل الناس */
+function itFetch(){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('مفيش اتصال')); return fetch(c.url+'/rest/v1/rpc/factory_items',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({p_code:BASEK})}).then(r=>r.ok?r.json():Promise.reject(new Error('تعذر تحميل الأصناف'))); }
 (function(){ const r0=render; render=function(){ r0.apply(this,arguments); itBtn(); }; })();
 function itPrice(p){ return Number(p).toLocaleString('en',{maximumFractionDigits:2}); }
 function openItems(){ ITN=60; ITO=-1;
-  openSheet('<div id="itBox"><h3>الأصناف</h3><div class="sub">جاري تحميل الأصناف…</div></div>');
+  openSheet('<div id="itBox"><h3>أكواد وأسعار الأصناف</h3><div class="sub">جاري تحميل الأصناف…</div></div>');
   if(IT){ itDraw(); return; }
-  call('appItems',BOOT.k).then(r=>{ IT=r; IT.rows.forEach((x,i)=>{ x.i=i; x.k=itNorm(x[1]+' '+x[0]); x.c=itCat(x[4]); }); itDraw(); }).catch(e=>{ const b=$('itBox'); if(b) b.innerHTML='<h3>الأصناف</h3><div class="empty">'+esc(errMsg(e))+'</div>'; });
+  itFetch().then(r=>{ IT=r; IT.rows.forEach((x,i)=>{ x.i=i; x.k=itNorm(x[1]+' '+x[0]); x.c=itCat(x[4]); }); itDraw(); }).catch(e=>{ const b=$('itBox'); if(b) b.innerHTML='<h3>الأصناف</h3><div class="empty">'+esc(errMsg(e))+'</div>'; });
 }
 function itDraw(){ const box=$('itBox'); if(!box||!IT) return;
   const cats=['الكل'].concat(IT_CATS.filter(c=>IT.rows.some(r=>r.c===c)));
-  box.innerHTML='<div class="it-top"><h3>الأصناف</h3><span class="it-at">من أودو · '+esc(IT.at)+'</span></div>'+
+  box.innerHTML='<div class="it-top"><h3>أكواد وأسعار الأصناف</h3><span class="it-at">من أودو · '+esc(IT.at)+'</span></div>'+
     '<div class="it-s"><input id="itQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="اكتب اسم الصنف أو الكود… مثلًا ديزرت درج" value="'+esc(ITQ)+'" oninput="ITQ=this.value;ITN=60;ITO=-1;itList()"></div>'+
     '<div class="it-ch">'+cats.map(c=>'<button class="'+(c===ITC?'on':'')+'" onclick="itCatSet(\''+c+'\')">'+esc(c)+'</button>').join('')+'</div>'+
     '<div class="it-bar"><span id="itCnt"></span><label><input type="checkbox" '+(ITZ?'checked':'')+' onchange="ITZ=this.checked;ITN=60;ITO=-1;itList()"> إخفاء اللي من غير سعر</label></div><div id="itL"></div>';
@@ -4322,7 +4323,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
     const itB=document.getElementById('itB'), hasIt=!!(itB&&itB.style.display!=='none'&&typeof openItems==='function');
     let onN=null; try{ if(typeof onlList==='function'&&onlList()) onN=onlineSplit().on.length; }catch(e){}
     if(hasIt||onN!==null){ h+='<div class="sec">أدوات</div>';
-      if(hasIt) h+='<button class="row" onclick="npGo(\'it\')"><div class="ic">🔍</div><div class="tx">البحث في الأصناف<small>أصناف أودو بالكود والاسم والسعر</small></div></button>';
+      if(hasIt) h+='<button class="row" onclick="npGo(\'it\')"><div class="ic">🔍</div><div class="tx">أكواد وأسعار الأصناف في أودو<small>ابحث بالاسم أو الكود</small></div></button>';
       if(onN!==null) h+='<button class="row" onclick="npGo(\'onl\')"><div class="ic">👥</div><div class="tx">مين أونلاين ('+onN+')<small>المتصلين دلوقتي وآخر ظهور</small></div></button>'; }
     h+='<div class="sec">الإشعارات</div>';
     if(on) h+='<div class="st ok"><i></i><div class="tx">الإشعارات مفعّلة على هذا الجهاز<small>بتوصلك على شاشة القفل حتى والتطبيق مقفول</small></div></div><button class="btn gh" onclick="npTest()">🔔 إرسال إشعار تجربة</button>';
@@ -4339,7 +4340,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
       '<div class="row"><div class="ic">📢</div><div class="tx">الإشعارات العامة<small>إعلانات وتحديثات التطبيق</small></div>'+t('gen')+'</div>'+
       '<div class="sec">التطبيق</div>'+
       '<button class="row" onclick="npReload()"><div class="ic">↻</div><div class="tx">تحديث التطبيق<small>يجيب آخر نسخة فورًا</small></div></button>'+
-      '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np2</span></div>';
+      '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np3</span></div>';
     dr.innerHTML=h;
   }
   window.npOpen=function(){ if(!allowed()) return; draw(); ov.classList.add('on'); dr.classList.add('on');
