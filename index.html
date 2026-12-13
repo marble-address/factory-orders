@@ -464,6 +464,11 @@ body.scr .fab{pointer-events:none;opacity:.5}
     var bar = document.createElement('div'); bar.id = 'pbar';
     bar.innerHTML = '<b>🔔 إشعارات تطبيق المصنع</b><span id="ptxt">تابع طلباتك أول بأول، وذكّر المصنع بتحديد الموعد من داخل الطلب.</span><div class="r"><button class="p" id="pon">فعّل الإشعارات</button><button id="plater">بعدين</button></div>';
     document.body.appendChild(bar);
+    /* np1: حالة الإشعارات على الجهاز لقائمة الضبط */
+    window.MA_PUSH = {
+      st: function () { if (!supported) return (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) ? 'ios' : 'na'; var p = Notification.permission; if (p === 'denied') return 'denied'; return (p === 'granted' && token) ? 'on' : 'off'; },
+      on: function () { if (!supported || !swReg) return Promise.reject(new Error('الجهاز ده مش بيدعم الإشعارات')); return Notification.requestPermission().then(function (p) { hideBar(); if (p !== 'granted') throw new Error('الإشعارات اترفضت من الموبايل'); return getTok(); }); }
+    };
     function tell(msg) { if (appWin) try { appWin.postMessage(msg, '*'); } catch (e) {} }
     function sendToken() { if (token) tell({ ma: 'token', token: token, ua: navigator.userAgent }); }
     function goOrder(w) { if (!w) return; if (appWin) tell({ ma: 'open', o: w }); else openO = w; }
@@ -4270,6 +4275,78 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
     var all=[].slice.call(t.closest('.phv').querySelectorAll('img'));
     zvOpen(all.map(function(i){ return i.currentSrc||i.src; }), all.indexOf(t));
   },true);
+})();
+</script>
+<script>
+/* np1 (13 ديسمبر): قائمة الضبط ☰ — الإشعارات (حالة الجهاز + أنواع الإشعارات) + تحديث التطبيق — شاشة محمود أبوسيف بس دلوقتي */
+(function(){
+  const css=document.createElement('style');
+  css.textContent='#npB.rf{background:rgba(216,189,106,.95);color:#03311F}#npOv{position:fixed;inset:0;z-index:40;background:rgba(3,49,31,.38);display:none}#npOv.on{display:block}'+
+  '#npDr{position:fixed;top:0;bottom:0;right:0;width:min(84vw,380px);z-index:41;background:#fff;box-shadow:-6px 0 24px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .22s ease;overflow-y:auto}#npDr.on{transform:none}'+
+  '#npDr .dh{background:linear-gradient(135deg,#03311F,#065A36);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 14px;display:flex;align-items:center;gap:10px}#npDr .av{width:42px;height:42px;border-radius:50%;background:#D8BD6A;color:#03311F;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}'+
+  '#npDr .dh .nm{font-size:15px}#npDr .dh .rl{font-size:12px;color:#E9DDB8}#npDr .x{margin-right:auto;background:none;border:0;color:#fff;font-size:20px;padding:6px;cursor:pointer}'+
+  '#npDr .sec{padding:12px 16px 4px;font-size:12px;color:#B59433}#npDr .st{margin:4px 14px 6px;border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}#npDr .st.ok{background:#E3F0E8}#npDr .st.no{background:#FCEBE8}'+
+  '#npDr .st i{width:11px;height:11px;border-radius:50%;flex:none}#npDr .st.ok i{background:#22A15E;box-shadow:0 0 0 4px rgba(34,161,94,.2)}#npDr .st.no i{background:#C0352B;box-shadow:0 0 0 4px rgba(192,53,43,.18)}'+
+  '#npDr .st .tx{flex:1;font-size:13.5px}#npDr small{display:block;color:#6C7069;font-size:11.5px;margin-top:2px}'+
+  '#npDr .btn{display:block;width:calc(100% - 28px);margin:2px 14px 8px;border-radius:12px;padding:12px;text-align:center;font:inherit;font-size:14px;cursor:pointer}#npDr .btn.pr{background:#065A36;color:#fff;border:0}#npDr .btn.gh{background:#fff;border:1px solid #E6DFCF}'+
+  '#npDr .hint{margin:4px 14px 8px;background:#FAF4E2;border-radius:12px;padding:10px 12px;font-size:12px;color:#5a4a16;line-height:1.6}'+
+  '#npDr .row{display:flex;align-items:center;gap:10px;padding:11px 16px;border-bottom:1px solid #F0EBDF;font-size:13.5px;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:right;font-family:inherit;color:inherit}#npDr button.row{cursor:pointer}#npDr .row .tx{flex:1}'+
+  '#npDr .ic{width:30px;height:30px;border-radius:9px;background:#E3F0E8;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}'+
+  '#npDr .lock{font-size:10.5px;color:#065A36;background:#E3F0E8;border-radius:8px;padding:2px 6px;margin-right:4px}'+
+  '#npDr .tg{width:44px;height:26px;border-radius:13px;background:#22A15E;position:relative;flex:none;border:0;padding:0;cursor:pointer}#npDr .tg:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}'+
+  '#npDr .tg.off{background:#CFCBC0}#npDr .tg.off:after{left:21px}#npDr .tg.lk{background:#9FC7AE;cursor:default}'+
+  '#npDr .ft{margin-top:auto;padding:12px 16px calc(18px + env(safe-area-inset-bottom));font-size:11.5px;color:#6C7069;border-top:1px solid #F0EBDF;display:flex;justify-content:space-between}';
+  document.head.appendChild(css);
+  const ov=document.createElement('div'); ov.id='npOv'; ov.onclick=()=>npClose();
+  const dr=document.createElement('div'); dr.id='npDr'; dr.setAttribute('role','dialog'); dr.setAttribute('aria-label','قائمة الضبط');
+  document.body.appendChild(ov); document.body.appendChild(dr);
+  let PF={msg:true,gen:true}, PFok=false, PFbusy=false;
+  function allowed(){ try{ return !!(D&&D.user&&D.user.role==='admin'&&D.user.name==='محمود أبوسيف'&&!D.as); }catch(e){ return false; } }
+  function prefsCall(args){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('مفيش اتصال')); return fetch(c.url+'/rest/v1/rpc/factory_notif_prefs',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_code:BASEK},args||{}))}).then(r=>r.ok?r.json():Promise.reject(new Error('تعذر الحفظ'))); }
+  function ensureBtn(){
+    let b=document.getElementById('npB'); const bell=document.getElementById('bellB');
+    if(!allowed()){ if(b) b.style.display='none'; return; }
+    if(!b&&bell){ b=document.createElement('button'); b.id='npB'; b.className='rf'; b.setAttribute('aria-label','قائمة الضبط'); b.onclick=npOpen;
+      b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+      bell.parentNode.insertBefore(b,bell.nextSibling); }
+    if(b) b.style.display='';
+  }
+  function devState(){ const P=window.MA_PUSH; if(!P) return 'na'; try{ return P.st(); }catch(e){ return 'na'; } }
+  function esc(t){ return String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function draw(){
+    const u=D.user, st=devState(), on=st==='on';
+    const role=(typeof ROLE_LABEL!=='undefined'&&ROLE_LABEL[u.role])||u.role, dep=u.dept?(' · '+u.dept):'';
+    let h='<div class="dh"><div class="av">'+esc((u.name||'؟').charAt(0))+'</div><div><div class="nm">'+esc(u.name)+'</div><div class="rl">'+esc(role+dep)+'</div></div><button class="x" onclick="npClose()" aria-label="إغلاق">✕</button></div>';
+    h+='<div class="sec">الإشعارات</div>';
+    if(on) h+='<div class="st ok"><i></i><div class="tx">الإشعارات مفعّلة على هذا الجهاز<small>بتوصلك على شاشة القفل حتى والتطبيق مقفول</small></div></div><button class="btn gh" onclick="npTest()">🔔 إرسال إشعار تجربة</button>';
+    else {
+      h+='<div class="st no"><i></i><div class="tx">الإشعارات غير مفعّلة على هذا الجهاز<small>الإشعارات بتوصلك داخل الجرس فقط</small></div></div>';
+      if(st==='off') h+='<button class="btn pr" onclick="npEnable()">تفعيل الإشعارات</button>';
+      if(st==='denied') h+='<div class="hint">الإشعارات مرفوضة من إعدادات الموبايل. افتح الإعدادات ← الإشعارات ← تطبيق المصنع وفعّل «السماح بالإشعارات».</div>';
+      else h+='<div class="hint">على الآيفون: الإشعارات تشتغل فقط لو فتحت التطبيق من الأيقونة على الشاشة الرئيسية (مش من Safari).</div>';
+    }
+    const t=(k)=>'<button class="tg'+(PF[k]?'':' off')+'" onclick="npToggle(\''+k+'\')" aria-pressed="'+(PF[k]?'true':'false')+'"'+(PFok?'':' disabled')+'></button>';
+    h+='<div class="sec">أنواع الإشعارات</div>'+
+      '<div class="row"><div class="ic">📦</div><div class="tx">تحديثات طلباتي <span class="lock">أساسي</span><small>الموعد · بدء وتم التصنيع · التحميل</small></div><span class="tg lk" aria-label="دايمًا شغالة"></span></div>'+
+      '<div class="row"><div class="ic">💬</div><div class="tx">رسائل وفويس الطلبات<small>من المصنع والمستودع والإدارة</small></div>'+t('msg')+'</div>'+
+      '<div class="row"><div class="ic">📢</div><div class="tx">الإشعارات العامة<small>إعلانات وتحديثات التطبيق</small></div>'+t('gen')+'</div>'+
+      '<div class="sec">التطبيق</div>'+
+      '<button class="row" onclick="npReload()"><div class="ic">↻</div><div class="tx">تحديث التطبيق<small>يجيب آخر نسخة فورًا</small></div></button>'+
+      '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np1</span></div>';
+    dr.innerHTML=h;
+  }
+  window.npOpen=function(){ if(!allowed()) return; draw(); ov.classList.add('on'); dr.classList.add('on');
+    prefsCall().then(r=>{ PF={msg:r.msg!==false,gen:r.gen!==false}; PFok=true; if(dr.classList.contains('on')) draw(); }).catch(e=>toast(errMsg(e),true)); };
+  window.npClose=function(){ ov.classList.remove('on'); dr.classList.remove('on'); };
+  window.npToggle=function(k){ if(!PFok||PFbusy) return; const v=!PF[k]; PF[k]=v; PFbusy=true; draw();
+    prefsCall(k==='msg'?{p_msg:v}:{p_gen:v}).then(r=>{ PF={msg:r.msg!==false,gen:r.gen!==false}; toast(v?'اتفعّلت ✓':'اتقفلت على الشاشة — هتفضل توصلك في الجرس'); })
+      .catch(e=>{ PF[k]=!v; toast(errMsg(e),true); }).finally(()=>{ PFbusy=false; if(dr.classList.contains('on')) draw(); }); };
+  window.npTest=function(){ try{ pnTest(); }catch(e){ toast(errMsg(e),true); } };
+  window.npEnable=function(){ const P=window.MA_PUSH; if(!P) return; P.on().then(()=>{ draw(); }).catch(e=>toast(errMsg(e),true)); };
+  window.npReload=function(){ toast('بيحدّث…'); const go=()=>location.reload();
+    try{ if(window.caches) caches.keys().then(ks=>Promise.all(ks.filter(k=>!/media/i.test(k)).map(k=>caches.delete(k)))).then(go,go); else go(); }catch(e){ go(); } };
+  const _r=render; render=function(){ _r.apply(this,arguments); try{ ensureBtn(); }catch(e){} };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') npClose(); });
 })();
 </script>
 </body>
