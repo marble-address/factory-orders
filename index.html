@@ -1877,6 +1877,7 @@ function openOrder(row){
   if (o.notes) h+='<div class="sub">📝 '+esc(o.notes)+'</div>';
   if (o.whLoaded) h+='<div class="sub">🚚 تم التحميل '+dm(o.loadDate)+(ldTime(o)?' · الساعة '+ldTime(o):'')+(o.driver?' · '+esc(o.driver):'')+(o.loadNotes?' · '+esc(o.loadNotes):'')+'</div>';
   h+=ldBlock(o);
+  if (o.whLoaded && !o.cancelled && canConfirmLoad()) h+='<button class="btn red" onclick="openUndoLoad('+row+')">↩ إرجاع لأرض المستودع</button>'; // ul1 (13 ديسمبر): تراجع عن «تم التحميل»
   if (o.cancelled) h+='<div class="cxbox"><b>❌ هذا الطلب ملغي</b><br>ألغاه: '+esc(o.cancelled.by)+' · '+esc(o.cancelled.when)+'<br>السبب: '+esc(o.cancelled.reason)+'</div>';
   const readOnlyWarehouse = S.tab === 'wh' && !canConfirmLoad();
   const ep = !readOnlyWarehouse && canPhotos(o);
@@ -1981,6 +1982,22 @@ function openUndo(row){
 }
 async function undoDone(row){ if (QON()) return quick('appUndoDone',[row],[row],o=>{ o.done=false; o.actual=''; o.cnt=null; o.lp=null; o.lh=null; },'تم التراجع عن الإنجاز'); await run('b_ud', ()=>call('appUndoDone', BOOT.k, row), 'تم التراجع عن الإنجاز'); }
 function quickDone(row){ confirmDone(row, false); }
+/* ul1 (13 ديسمبر): أكرم (ومن له «تم التحميل») يرجّع الطلب لأرض المستودع لو أكّد التحميل بالغلط — السبب إجباري ويتسجل في سجل الطلب */
+function openUndoLoad(row){
+  if (!canConfirmLoad()) return;
+  const o=find(row); if(!o||!o.whLoaded) return;
+  openSheet('<h3>إرجاع الطلب لأرض المستودع؟</h3><div class="sub"><span class="ltr">'+esc(o.so||'بدون رقم')+'</span> · '+esc(o.client)+' · '+esc(o.rep)+'</div>'+
+    '<div class="hint">يُلغى «تم التحميل» ويرجع الطلب «جاهز للتحميل» في المستودع، والجرد وإثبات التحميل بيفضلوا زي ما هم. يتسجل في سجل الطلب ويوصل إشعار للمندوب.</div>'+
+    '<label>السبب *</label><input id="ul_reason" placeholder="مثال: اتعمل تم التحميل بالغلط">'+
+    '<button class="btn red" id="b_ul" onclick="saveUndoLoad('+row+')">تأكيد الإرجاع</button><button class="btn ghost" onclick="openOrder('+row+')">رجوع</button>');
+}
+async function saveUndoLoad(row){
+  if (!canConfirmLoad()) return;
+  const reason=($('ul_reason').value||'').trim();
+  if (!reason) return toast('اكتب السبب', true);
+  if (QON()) return quick('appUndoLoad',[row,reason],[row],o=>{ o.whLoaded=false; o.loadDate=''; o.loadAt=''; o.driver=''; o.loadNotes=''; },'رجع الطلب لأرض المستودع');
+  await run('b_ul', ()=>call('appUndoLoad', BOOT.k, row, reason), 'رجع الطلب لأرض المستودع');
+}
 function openCancel(row){
   const o=find(row); if(!o) return;
   openSheet('<h3>إلغاء الطلب <span class="ltr">'+esc(o.so||'')+'</span></h3><div class="sub">'+esc(o.client)+' · '+esc(o.rep)+'</div><div class="cxbox">سيُحذف الطلب من التطبيق، ويصل المصنع إشعار بالإلغاء.</div>'+
