@@ -1805,7 +1805,7 @@ function agoTxt(ms){
 }
 function onlineList(){
   const now=onlNow(), sp=onlineSplit();
-  const row=(x,off)=>'<div class="ol'+(off?' off':'')+'"><span><b>●</b>'+esc(x.n)+(x.r?' <span class="r">· '+esc(x.r)+'</span>':'')+'</span><span class="w">'+agoTxt(now-x.t)+(off?' · '+onlClock(x.t):'')+'</span></div>';
+  const row=(x,off)=>'<div class="ol'+(off?' off':'')+'"><span><b>●</b>'+esc(x.n)+(x.r?' <span class="r">· '+esc(x.r)+'</span>':'')+(x.np==='off'?' <span class="r" title="الإشعارات مش مفعّلة على موبايله">🔕</span>':x.np==='mute'?' <span class="r" title="قافل نوع من الإشعارات">🔕 جزئي</span>':'')+'</span><span class="w">'+agoTxt(now-x.t)+(off?' · '+onlClock(x.t):'')+'</span></div>';
   let h='<div class="olh">فاتحين التطبيق دلوقتي</div>'+(sp.on.length? sp.on.map(x=>row(x,0)).join('') : '<div class="ol off">محدش فاتح التطبيق دلوقتي</div>');
   if (sp.off.length) h+='<div class="olh">آخر ظهور</div>'+sp.off.map(x=>row(x,1)).join('');
   return h;
@@ -4302,7 +4302,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
   const dr=document.createElement('div'); dr.id='npDr'; dr.setAttribute('role','dialog'); dr.setAttribute('aria-label','قائمة الضبط');
   document.body.appendChild(ov); document.body.appendChild(dr);
   let PF={msg:true,gen:true}, PFok=false, PFbusy=false;
-  function allowed(){ try{ return !!(D&&D.user&&D.user.role==='admin'&&D.user.name==='محمود أبوسيف'&&!D.as); }catch(e){ return false; } }
+  function allowed(){ try{ return !!(D&&D.user&&D.user.role!=='tv'&&!D.as); }catch(e){ return false; } } /* np4: القائمة لكل الفريق */
   function prefsCall(args){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('مفيش اتصال')); return fetch(c.url+'/rest/v1/rpc/factory_notif_prefs',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_code:BASEK},args||{}))}).then(r=>r.ok?r.json():Promise.reject(new Error('تعذر الحفظ'))); }
   function ensureBtn(){
     let b=document.getElementById('npB'); const bell=document.getElementById('bellB');
@@ -4340,7 +4340,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
       '<div class="row"><div class="ic">📢</div><div class="tx">الإشعارات العامة<small>إعلانات وتحديثات التطبيق</small></div>'+t('gen')+'</div>'+
       '<div class="sec">التطبيق</div>'+
       '<button class="row" onclick="npReload()"><div class="ic">↻</div><div class="tx">تحديث التطبيق<small>يجيب آخر نسخة فورًا</small></div></button>'+
-      '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np3</span></div>';
+      '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np4</span></div>';
     dr.innerHTML=h;
   }
   window.npOpen=function(){ if(!allowed()) return; draw(); ov.classList.add('on'); dr.classList.add('on');
