@@ -1018,7 +1018,7 @@ function render(){
   setTimeout(()=>{ if (typeof fixX==='function') fixX(); }, 0);
   document.body.classList.toggle('admin-view', role()==='admin'); try{ if(window.uxOn) uxOn(true); }catch(e){}
   document.body.classList.toggle('tvm', S.tab==='tv'); setTimeout(maybeWelcome, 600);
-  const headerRole = D.user.name === 'أحمد كامل' ? 'مدير' : (D.user.lead ? 'مدير '+(D.user.dept||'القسم') : ROLE_LABEL[role()]);
+  const headerRole = D.user.name === 'أحمد كامل' ? 'مدير' : D.user.name === 'محمد شعبان' ? 'مشرف المصنع' : (D.user.lead ? 'مدير '+(D.user.dept||'القسم') : ROLE_LABEL[role()]);
   $('who').textContent = D.user.name + ' · ' + headerRole; drawOnline();
   $('asbar').innerHTML = asBar();
   const tabs = tabsFor(), nav=$('nav');
@@ -4317,7 +4317,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
   function esc(t){ return String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
   function draw(){
     const u=D.user, st=devState(), on=st==='on';
-    const role=(typeof ROLE_LABEL!=='undefined'&&ROLE_LABEL[u.role])||u.role, dep=u.dept?(' · '+u.dept):'';
+    const role=u.name==='محمد شعبان'?'مشرف المصنع':((typeof ROLE_LABEL!=='undefined'&&ROLE_LABEL[u.role])||u.role), dep=u.dept?(' · '+u.dept):'';
     let h='<div class="dh"><div class="av">'+esc((u.name||'؟').charAt(0))+'</div><div><div class="nm">'+esc(u.name)+'</div><div class="rl">'+esc(role+dep)+'</div></div><button class="x" onclick="npClose()" aria-label="إغلاق">✕</button></div>';
     /* np2: البحث و«مين أونلاين» دخلوا القائمة علشان الهيدر يفضى */
     const itB=document.getElementById('itB'), hasIt=!!(itB&&itB.style.display!=='none'&&typeof openItems==='function');
