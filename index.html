@@ -3523,11 +3523,12 @@ function itCat(c){ c=String(c||''); if(c.indexOf('مغاسل')>=0) return 'مغ�
   return 'أخرى'; }
 function itNorm(s){ return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/×/g,'*').replace(/\s+/g,' '); }
-function itBtn(){ const b=$('itB'); if(b) b.style.display=(D&&D.user&&D.user.role!=='tv')?'flex':'none'; } /* it2: أكواد وأسعار الأصناف لكل الناس */
+function itOk(){ try{ return !!(D&&D.user&&['admin','rep','viewer'].includes(D.user.role)); }catch(e){ return false; } } /* it3: الأسعار للمناديب والمدراء بس — مش للمصنع/المستودع/التحميل */
+function itBtn(){ const b=$('itB'); if(b) b.style.display=itOk()?'flex':'none'; }
 function itFetch(){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('مفيش اتصال')); return fetch(c.url+'/rest/v1/rpc/factory_items',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({p_code:BASEK})}).then(r=>r.ok?r.json():Promise.reject(new Error('تعذر تحميل الأصناف'))); }
 (function(){ const r0=render; render=function(){ r0.apply(this,arguments); itBtn(); }; })();
 function itPrice(p){ return Number(p).toLocaleString('en',{maximumFractionDigits:2}); }
-function openItems(){ ITN=60; ITO=-1;
+function openItems(){ if(!itOk()) return; ITN=60; ITO=-1;
   openSheet('<div id="itBox"><h3>أكواد وأسعار الأصناف</h3><div class="sub">جاري تحميل الأصناف…</div></div>');
   if(IT){ itDraw(); return; }
   itFetch().then(r=>{ IT=r; IT.rows.forEach((x,i)=>{ x.i=i; x.k=itNorm(x[1]+' '+x[0]); x.c=itCat(x[4]); }); itDraw(); }).catch(e=>{ const b=$('itBox'); if(b) b.innerHTML='<h3>الأصناف</h3><div class="empty">'+esc(errMsg(e))+'</div>'; });
