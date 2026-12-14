@@ -2439,7 +2439,7 @@ const whMfg=()=>D.orders.filter(o=>!o.cancelled&&!o.done&&!o.pt&&!o.whLoaded&&!!
 const FW_FF={
   in:{t:'داخل المصنع',c:'#B59433',all:1,fn:o=>true},
   wait:{t:'بانتظار موعد',c:'#6E7268',fn:o=>fwSt(o).k==='wait'},
-  sched:{t:'مجدول',c:'#0B7A4B',fn:o=>fwSt(o).k==='sched'},
+  sched:{t:'بانتظار التصنيع',c:'#0B7A4B',fn:o=>fwSt(o).k==='sched'},
   mfg:{t:'قيد التصنيع',c:'#9A7612',fn:o=>fwSt(o).k==='mfg'},
   late:{t:'متأخر',c:'#C0352B',fn:o=>!!fwSt(o).late},
   today:{t:'اليوم',c:'#C2661C',fn:o=>o.due===D.today},
