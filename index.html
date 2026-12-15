@@ -4408,8 +4408,8 @@ let MATF=null;
 function matWoText(o){ return (o.woItems||[]).map(x=>'• '+x.n+(x.s?' · '+x.s:'')+' — '+x.q+' '+(x.u||'')).join('\n'); }
 function matOpenReq(row){
   const o=find(row); if(!o) return; const m=o.mat||{};
-  let t=m.text||''; if(!t&&m.items&&m.items.length) t=m.items.map(x=>'• '+x.n+(x.s?' · '+x.s:'')+' — '+x.q+' '+(x.u||'')).join('\n'); if(!t) t=matWoText(o);
-  MATF={row,text:t,need:m.need||'now',note:'',voice:m.voice?{id:m.voice,dur:m.vdur||0}:null,ph:0,fromWo:!m.st&&!!(o.woItems||[]).length};
+  let t=m.text||''; if(!t&&m.items&&m.items.length) t=m.items.map(x=>'• '+x.n+(x.s?' · '+x.s:'')+' — '+x.q+' '+(x.u||'')).join('\n');
+  MATF={row,text:t,need:m.need||'now',note:'',voice:m.voice?{id:m.voice,dur:m.vdur||0}:null,ph:0,fromWo:false};
   matDraw();
 }
 function matRead(){ if(!MATF) return; const t=$('mat_txt'); if(t) MATF.text=t.value; }
@@ -4422,9 +4422,9 @@ function matDraw(){
     h+='<div style="border:1px solid #D9CFB4;border-radius:12px;overflow:auto;max-height:46vh;background:#F7F5EF;-webkit-overflow-scrolling:touch"><img src="'+bigUrl(ids[i])+'" onerror="this.onerror=null;this.src=\''+thumbUrl(ids[i],1600)+'\'" style="width:100%;display:block" alt="أمر التشغيل"></div>';
     h+='<div style="display:flex;gap:6px;align-items:center;justify-content:space-between;margin:6px 0 10px"><span style="font-size:12px;color:#555">📄 أمر التشغيل'+(ids.length>1?' · صفحة '+(i+1)+' من '+ids.length:'')+'</span><span style="display:flex;gap:6px">'+(ids.length>1?'<button onclick="matPh('+((i+ids.length-1)%ids.length)+')" style="'+sb+'">‹ السابقة</button><button onclick="matPh('+((i+1)%ids.length)+')" style="'+sb+'">التالية ›</button>':'')+'<a href="'+fileUrl(ids[i])+'" target="_blank" style="'+sb+';display:inline-flex;align-items:center;text-decoration:none">تكبير ↗</a></span></div>';
   } else h+='<div style="font-size:12px;color:#888;margin:6px 0 10px">لا توجد صورة أمر تشغيل على الطلب</div>';
-  h+='<div style="font-size:13px;color:#333;margin:0 0 4px">اكتب المطلوب تجهيزه'+(F.fromWo?' <span style="font-size:11px;color:#6B5A2A;background:#FBF6E9;border-radius:6px;padding:1px 6px">متعبّي من أمر التشغيل · عدّل براحتك</span>':'')+'</div>';
+  h+='<div style="font-size:13px;color:#333;margin:0 0 4px">ملاحظة أو مقاسات معينة <span style="font-size:11px;color:#888">(اختياري — لو فاضي هيتبعت: جهّز حسب أمر التشغيل)</span>'+(F.fromWo?' <span style="font-size:11px;color:#6B5A2A;background:#FBF6E9;border-radius:6px;padding:1px 6px">متعبّي من أمر التشغيل · عدّل براحتك</span>':'')+'</div>';
   h+='<button onclick="matQuickForm()" style="'+sb+';width:100%;height:40px;margin:0 0 8px;background:#B59433;color:#fff;border-color:#B59433">⚡ إرسال سريع: جهّز حسب أمر التشغيل'+(F.voice?' + الفويس':'')+'</button>';
-  h+='<textarea id="mat_txt" rows="6" placeholder="مثال: جهّز 14 درجة كريمو وايت 160×33 + 4 ألواح كريمو 2 سم" style="width:100%;min-height:120px;border:1px solid #D9CFB4;border-radius:10px;padding:10px;font-size:16px;line-height:1.6;font-family:inherit;resize:vertical">'+esc(F.text)+'</textarea>';
+  h+='<textarea id="mat_txt" rows="3" placeholder="مثال: جهّز الدرج بس، ما تدخلش الألواح عندي هدر · أو مقاسات معينة" style="width:100%;min-height:80px;border:1px solid #D9CFB4;border-radius:10px;padding:10px;font-size:16px;line-height:1.6;font-family:inherit;resize:vertical">'+esc(F.text)+'</textarea>';
   if(F.voice) h+='<div style="display:flex;align-items:center;gap:8px;margin:8px 0;background:#F1F7F3;border-radius:10px;padding:6px 8px"><span style="font-size:13px;color:#065A36;white-space:nowrap">🎤 فويس'+(F.voice.dur?' '+Math.floor(F.voice.dur/60)+':'+String(Math.round(F.voice.dur)%60).padStart(2,'0'):'')+'</span><audio controls src="'+matVUrl(F.voice)+'" style="flex:1;height:34px;min-width:0"></audio><button onclick="matVDel()" aria-label="حذف الفويس" style="'+sb+';background:#fff;color:#999">✕</button></div>';
   else h+='<button onclick="matRec()" style="'+sb+';width:100%;margin:8px 0;height:40px">🎤 سجّل فويس لمحمد ماهر</button>';
   h+='<div style="font-size:12px;color:#555;margin:6px 0 4px">المواد مطلوبة إمتى؟</div><div style="display:flex;gap:5px">'+Object.keys(MAT_NEED).map(k=>'<button onclick="matNeed(\''+k+'\')" style="'+sb+';flex:1;padding:0 4px;'+(k===F.need?'background:#065A36;color:#fff;border-color:#065A36':'')+'">'+MAT_NEED[k]+'</button>').join('')+'</div>';
@@ -4440,8 +4440,7 @@ function matRec(){ matRead(); window.MATREC=true; try{ window.top.postMessage({m
 (function(){ try{ const _p=pmRecDone; pmRecDone=function(d){ if(window.MATREC){ window.MATREC=false; if(MATF&&d&&d.b64){ MATF.voice={b64:d.b64,mime:d.mime||'',dur:d.dur||0}; matDraw(); } return; } return _p(d); }; }catch(e){} })();
 function matNow(){ const n=new Date(); return D.today+'T'+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
 async function matSend(qk){
-  if(!qk) matRead(); const F=MATF; const text=String(F.text||'').trim();
-  if(!text&&!F.voice) return toast('اكتب المطلوب أو سجّل فويس',true);
+  if(!qk) matRead(); const F=MATF; const text=String(F.text||'').trim()||MAT_QT;
   if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true);
   let voice=F.voice&&F.voice.id?F.voice.id:'', vdur=F.voice?Math.round(F.voice.dur||0):0;
   if(F.voice&&F.voice.b64){ const b=$('mat_send'); if(b){ b.disabled=true; b.textContent='جاري رفع الفويس…'; }
