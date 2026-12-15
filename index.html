@@ -1189,7 +1189,7 @@ function card(o, quick, chipOv){
   const photoCount = o.photoCount ?? o.photos?.length;
   if (photoCount) meta.push('📄 '+photoCount);
   return '<div class="oc k-'+k+(chipOv?' tdn':'')+'" data-due="'+(o.due||'')+'" onclick="openOrder('+o.row+')"><div class="r1"><span class="so">'+esc(o.so||'بدون رقم')+'</span><span class="wid">'+esc(o.wid)+'</span><span class="sp"></span><span class="chip'+(!chipOv&&!o.due&&!o.done&&!o.cancelled?' sm':'')+'">'+(chipOv||chipText(o))+'</span></div>'+
-    '<div class="cl">'+esc(o.client)+'</div>'+(meta.length?'<div class="r3">'+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>':'')+whNote(o)+ldBadge(o)+pendChip(o)+(quick||'')+'</div>';
+    '<div class="cl">'+esc(o.client)+'</div>'+(meta.length?'<div class="r3">'+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>':'')+whNote(o)+ldBadge(o)+matChip(o)+pendChip(o)+(quick||'')+'</div>';
 }
 // علامة الرفع على كارت الطلب الجديد (جاري الرفع / ما اترفعش + إعادة)
 function pendChip(o){
@@ -1439,13 +1439,14 @@ function ldView(){
   const load0=D.orders.filter(o=>ldMineCan(o)&&!ldHas(o)), LDP=ldpOn(), pend=LDP?load0.filter(o=>o.whLoaded):[];
   const load=(LDP?load0.filter(o=>!o.whLoaded):load0).sort((a,b)=>String(((a.cnt||{}).at)||'').localeCompare(String(((b.cnt||{}).at)||'')));
   const L3=ld3On(), M=L3?whMfg():[], WS=L3?whWait().filter(o=>!!o.due):[], ND=L3?whWait().filter(o=>!o.due):[];
-  if(!L3&&!['cnt','load','pend'].includes(LDV)) LDV='cnt';
+  if(!L3&&!['cnt','load','pend'].concat(matOn()?['mat']:[]).includes(LDV)) LDV='cnt'; if(LDV==='mat'&&!matOn()) LDV='cnt';
   if(LDV==='pend'&&!pend.length) LDV='load';
   const list=LDV==='pend'?pend:LDV==='load'?load:LDV==='mfg'?M:LDV==='wait'?WS:LDV==='nodue'?ND:todo;
   const LS=ldsOn(), q=LS?LDQ.trim():'';
   let shown=list; if(q){ const sn=new Set(); shown=[...todo,...load,...pend,...M,...WS,...ND].filter(o=>!sn.has(o.row)&&sn.add(o.row)).filter(o=>fwMatch(o,q)); }
   let h='<div class="hello"><div class="h">التحميل</div><div class="d">'+longDate(t)+'</div></div>';
   h+='<div class="kpis k2"><div class="kpi k-wh'+(LDV==='cnt'?' on':'')+(todo.length?'':' zero')+'" onclick="ldSet(\'cnt\')"><div class="n">'+todo.length+'</div><div class="l">١ · للجرد</div></div><div class="kpi k-done'+(LDV==='load'?' on':'')+(load.length?'':' zero')+'" onclick="ldSet(\'load\')"><div class="n">'+load.length+'</div><div class="l">٢ · للتحميل</div></div></div>';
+  h+=matTile(); if(LDV==='mat') return h+matLdList(); // mat1
   if(pend.length) h+='<div onclick="ldSet(\'pend\')" style="cursor:pointer;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:'+(LDV==='pend'?'#F6DCD8':'#FCEBE8')+';color:#C0352B;font-size:13px;text-align:center'+(LDV==='pend'?';outline:1.5px solid #C0352B':'')+'">⚠ اتحمّل بدون صور إثبات · '+pend.length+(LDV==='pend'?'':' · ارفع الصور')+'</div>';
   if(L3){ const tl=(id,n,l,bg,fg)=>'<div onclick="ldSet(\''+id+'\')" style="cursor:pointer;text-align:center;border-radius:12px;padding:8px 4px;background:'+bg+';color:'+fg+';border:'+(LDV===id?'2px solid '+fg:'2px solid transparent')+(n?'':';opacity:.6')+'"><div style="font-size:20px">'+n+'</div><div style="font-size:12px">'+l+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px">'+tl('mfg',M.length,'قيد التصنيع','#FAEEDA','#854F0B')+tl('wait',WS.length,'بانتظار التصنيع','#EFEFEF','#4A4A4A')+tl('nodue',ND.length,'بانتظار موعد','#EFEFEF','#4A4A4A')+'</div>';
@@ -1882,6 +1883,7 @@ function openOrder(row){
   if (o.notes) h+='<div class="sub">📝 '+esc(o.notes)+'</div>';
   if (o.whLoaded) h+='<div class="sub">🚚 تم التحميل '+dm(o.loadDate)+(ldTime(o)?' · الساعة '+ldTime(o):'')+(o.driver?' · '+esc(o.driver):'')+(o.loadNotes?' · '+esc(o.loadNotes):'')+'</div>';
   h+=ldBlock(o);
+  h+=matBlock(o,row); // mat1
   if (o.whLoaded && !o.cancelled && canConfirmLoad()) h+='<button class="btn red" onclick="openUndoLoad('+row+')">↩ إرجاع لأرض المستودع</button>'; // ul1 (13 ديسمبر): تراجع عن «تم التحميل»
   if (o.cancelled) h+='<div class="cxbox"><b>❌ هذا الطلب ملغي</b><br>ألغاه: '+esc(o.cancelled.by)+' · '+esc(o.cancelled.when)+'<br>السبب: '+esc(o.cancelled.reason)+'</div>';
   const readOnlyWarehouse = S.tab === 'wh' && !canConfirmLoad();
@@ -2626,6 +2628,7 @@ function fwWarehouse(){
   const src=id=>id==='mfg'?M:id==='wait'?WT:id==='nodue'?ND:W;
   const f=FW_WF[FW.wf]||FW_WF.ready, q=FW.wq; let pool=src(FW.wf).filter(f.fn).filter(o=>fwMatch(o,q));
   let h='<div class="fw">'+fwTiles(Object.entries(FW_WF).filter(([id])=>(id!=='fin'||FW.wf==='fin')&&(id!=='wait'||wtOn())&&(id!=='nodue'||L3)).map(([id,x])=>({id,t:x.t,c:x.c,n:src(id).filter(x.fn).length})),FW.wf,'fwSetW')+fwSearch('fw_wq',q);
+  h+=matWhBlock(); // mat1
   if (role()!=='rep') h+=fwRepBar();
   if (FW.wr && role()!=='rep'){
     const s=FW.wrs||'all', P=D.orders.filter(o=>(o.done||inLA(o))&&!o.cancelled&&o.rep===FW.wr&&(s==='all'||(s==='ready'?!o.whLoaded:o.whLoaded))).filter(o=>fwMatch(o,q)), R=P.filter(o=>!o.whLoaded), Ld=P.filter(o=>o.whLoaded);
@@ -2680,7 +2683,8 @@ function fwJump(d){ FW.sel=d; render(); fwFill(); const e=$('fwg_'+d); if (e) wi
 function fwJumpRep(){ fwFill(); const e=$('fw_rep'); if (e) window.scrollTo({top:e.getBoundingClientRect().top+window.scrollY-90,behavior:'smooth'}); }
 function fwGoWh(row){ const o=find(row); if (!o) return; FW.wf=o.whLoaded?'loaded':'ready'; FW.wq=''; FW.warch=null; go('wh');
   setTimeout(()=>{ fwFill(); const e=$('fww_'+row); if (e){ e.classList.add('hit'); window.scrollTo({top:e.getBoundingClientRect().top+window.scrollY-120,behavior:'smooth'}); } setTimeout(()=>openOrder(row),500); },80); }
-async function fwStart(rows){
+async function fwStart(rows,_mg){
+  if (!_mg) return matStartGuard(rows,()=>fwStart(rows,true)); // mat1: تنبيه بسيط لو المواد ما دخلتش
   if (QON()){ const n=new Date(), st=D.today+'T'+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); return quick('appStartOrders',[rows],rows,o=>{ if (!o.started && !o.done && o.due) o.started=st; },rows.length>1?'بدأ تصنيع '+fwReq(rows.length):'بدأ التصنيع واتسجّل في سجل الطلب'); }
   if (FW.busy) return; FW.busy=true; busy(true);
   try { setD(await call('appStartOrders', BOOT.k, rows)); lastLoad=Date.now(); render(); toast(rows.length>1?'بدأ تصنيع '+fwReq(rows.length):'بدأ التصنيع واتسجّل في سجل الطلب'); }
@@ -4358,6 +4362,112 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
   const _r=render; render=function(){ _r.apply(this,arguments); try{ ensureBtn(); }catch(e){} };
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') npClose(); });
 })();
+</script>
+<script>
+/* ===== mat1 (15 ديسمبر): طلب تجهيز مواد الطلب — المصنع يطلب، ماهر يجهّز، الكل يتابع. MAT_ALL=false = على شاشة المدير و«جرّب كـ» بس ===== */
+const MAT_ALL=false;
+function matOn(){ try{ return MAT_ALL || role()==='admin' || String(BOOT.k||'').includes('~') || !!(D&&D.as); }catch(e){ return false; } }
+function matPrev(){ try{ return String(BOOT.k||'').includes('~') || !!(D&&D.as); }catch(e){ return false; } }
+const MAT_NEED={now:'حالًا','2h':'خلال ساعتين',tom:'غدًا أول الدوام'};
+const MAT_ST={req:['بانتظار التجهيز','#FFF4DB','#6B4A00'],prep:['جاري التجهيز','#E4EEFA','#1E4E8C'],done:['دخلت المصنع','#DCEBE2','#065A36']};
+function matCanReq(){ return role()==='admin' || role()==='workshop'; }
+function matCanPrep(){ return role()==='admin' || role()==='loader' || role()==='warehouse'; }
+function matTime(t){ if(!t) return ''; const m=String(t).match(/T(\d\d):(\d\d)/); if(!m) return ''; let h=+m[1]; const ap=h<12?'ص':'م'; h=h%12||12; return h+':'+m[2]+' '+ap; }
+function matPill(o){ const m=o.mat; if(!m||!m.st) return '<span style="font-size:11px;padding:3px 10px;border-radius:12px;background:#F0ECE0;color:#555">لم تُطلب بعد</span>';
+  let s=MAT_ST[m.st]||MAT_ST.req; if(m.short&&m.st!=='done') s=['صنف ناقص','#FDECEA','#8E2B20'];
+  return '<span style="font-size:11px;padding:3px 10px;border-radius:12px;background:'+s[1]+';color:'+s[2]+'">'+s[0]+'</span>'; }
+function matChip(o){ if(!matOn()||!o||!o.mat||!o.mat.st||o.mat.st==='done'&&o.done) return ''; return '<div style="margin-top:6px">📦 '+matPill(o)+'</div>'; }
+function matTimeline(o){ const m=o.mat||{}; const st=m.st==='done'?3:m.st==='prep'?2:m.st==='req'?1:0;
+  const L=[['المصنع طلب المواد',m.by,m.at,1,MAT_NEED[m.need]||''],['بدأ التجهيز في المستودع',m.pBy,m.pAt,2,''],['المواد دخلت المصنع للقص',m.dBy,m.dAt,3,'']];
+  return '<div style="margin:6px 0">'+L.map((x,i)=>{ const ok=st>=x[3];
+    return '<div style="display:flex;gap:10px;min-height:32px"><div style="display:flex;flex-direction:column;align-items:center;width:14px"><div style="width:12px;height:12px;border-radius:6px;margin-top:3px;'+(ok?'background:#065A36':'background:#fff;border:1px solid #C9B98A')+'"></div>'+(i<2?'<div style="width:2px;flex:1;background:'+(st>x[3]?'#065A36':'#E4DCC6')+'"></div>':'')+'</div>'+
+      '<div style="padding-bottom:6px"><div style="font-size:13px;color:'+(ok?'#1A1A1A':'#888')+'">'+x[0]+'</div><div style="font-size:11px;color:#666">'+(ok?esc([x[1],matTime(x[2]),x[4]].filter(Boolean).join(' · ')):'لسه')+'</div></div></div>'; }).join('')+'</div>'; }
+function matItemsHtml(o){ const it=(o.mat&&o.mat.items)||[]; if(!it.length) return '';
+  return '<div style="display:flex;flex-direction:column;gap:5px;margin:6px 0">'+it.map(x=>'<div style="display:flex;gap:8px;align-items:center;border:1px solid #EFE8D6;border-radius:10px;padding:7px 10px"><div style="flex:1"><div style="font-size:13px">'+esc(x.n)+'</div>'+(x.s?'<div style="font-size:11px;color:#666">'+esc(x.s)+'</div>':'')+'</div><div style="color:#065A36;font-size:14px;white-space:nowrap">'+esc(String(x.q))+' '+esc(x.u||'')+'</div></div>').join('')+'</div>'; }
+function matBlock(o,row){
+  if(!matOn()||o.cancelled) return '';
+  const m=o.mat||{}; let h='<hr class="s"><div class="ttl" style="display:flex;align-items:center;justify-content:space-between">📦 مواد الطلب '+matPill(o)+'</div>';
+  if(m.st){ h+=matTimeline(o)+matItemsHtml(o);
+    if(m.note) h+='<div class="sub">ملاحظة المصنع: '+esc(m.note)+'</div>';
+    if(m.short) h+='<div style="background:#FDECEA;color:#8E2B20;border-radius:8px;padding:8px 10px;font-size:12px;margin:6px 0">صنف ناقص: '+esc(m.short.note||'')+' · '+esc(m.short.by||'')+' '+matTime(m.short.at)+'</div>'; }
+  if(matCanReq() && !o.done && (!m.st || m.st==='req')) h+='<button class="btn g" onclick="matOpenReq('+row+')">'+(m.st?'✏️ تعديل طلب المواد':'📦 طلب تجهيز المواد من المستودع')+'</button>'+(m.st==='req'?'<button class="btn lt" onclick="matAct('+row+',\'cancel\')">إلغاء طلب المواد</button>':'');
+  if(matCanPrep() && m.st==='req') h+='<button class="btn g" onclick="matAct('+row+',\'start\')">▶ بدأ التجهيز</button>';
+  if(matCanPrep() && (m.st==='req'||m.st==='prep')) h+='<button class="btn g" onclick="matAct('+row+',\'done\')">✓ تم التجهيز ودخلت المصنع</button><button class="btn red" onclick="matShort('+row+')">في صنف ناقص أو مش متاح</button>';
+  return h;
+}
+let MATF=null;
+function matOpenReq(row){
+  const o=find(row); if(!o) return;
+  const src=(o.mat&&o.mat.items&&o.mat.items.length)?o.mat.items:(o.woItems||[]);
+  MATF={row,items:src.map(x=>({n:x.n||'',s:x.s||'',q:Number(x.q)||0,u:x.u||'',wo:x.wo??x.q})),need:(o.mat&&o.mat.need)||'now',note:(o.mat&&o.mat.note)||''};
+  if(!MATF.items.length) MATF.items.push({n:'',s:'',q:1,u:'لوح'});
+  matDraw();
+}
+function matRead(){ if(!MATF) return; MATF.items.forEach((x,i)=>{ const g=k=>$('mi_'+k+'_'+i); if(g('n')){ x.n=g('n').value; x.s=g('s').value; x.q=Number(g('q').value)||0; x.u=g('u').value; } }); const nt=$('mat_note'); if(nt) MATF.note=nt.value; }
+function matDraw(){
+  const F=MATF, o=find(F.row); const fromWo=!(o.mat&&o.mat.items&&o.mat.items.length)&&(o.woItems||[]).length;
+  let h='<h3>📦 طلب تجهيز المواد</h3><div class="sub">'+esc(o.client)+' · '+esc(o.so||o.wid)+'</div>';
+  h+='<div class="hint" style="background:#FBF6E9;border-radius:10px;padding:8px 10px;margin:8px 0">'+(fromWo?'الأصناف متعبّية من أمر التشغيل — عدّل العدد أو زوّد صنف':'اكتب الأصناف المطلوبة من المستودع (درج، ألواح…)')+((o.photos||[]).length?' · <a href="#" onclick="event.preventDefault();viewPhotos('+F.row+',0)">📄 افتح أمر التشغيل</a>':'')+'</div>';
+  h+=F.items.map((x,i)=>'<div style="border:1px solid #EFE8D6;border-radius:10px;padding:8px;margin:6px 0;display:flex;flex-direction:column;gap:6px">'+
+    '<div style="display:flex;gap:6px"><input id="mi_n_'+i+'" value="'+esc(x.n)+'" placeholder="الصنف (مثال: درج كريمو وايت)" style="flex:1"><button class="btn lt" style="width:44px;margin:0" onclick="matDel('+i+')" aria-label="حذف">✕</button></div>'+
+    '<div style="display:flex;gap:6px;align-items:center"><input id="mi_s_'+i+'" value="'+esc(x.s)+'" placeholder="المقاس / السمك" style="flex:1">'+
+    '<button class="btn lt" style="width:40px;margin:0" onclick="matStep('+i+',-1)">−</button><input id="mi_q_'+i+'" type="number" inputmode="decimal" value="'+x.q+'" style="width:58px;text-align:center"><button class="btn lt" style="width:40px;margin:0" onclick="matStep('+i+',1)">+</button>'+
+    '<input id="mi_u_'+i+'" value="'+esc(x.u)+'" placeholder="لوح" style="width:62px"></div>'+(x.wo!=null&&x.wo!==''&&fromWo?'<div style="font-size:11px;color:#666">أمر التشغيل: '+esc(String(x.wo))+' '+esc(x.u)+'</div>':'')+'</div>').join('');
+  h+='<button class="btn lt" onclick="matAdd()">+ إضافة صنف</button>';
+  h+='<label>المواد مطلوبة إمتى؟</label><div style="display:flex;gap:6px">'+Object.keys(MAT_NEED).map(k=>'<button class="btn '+(k===F.need?'g':'lt')+'" style="flex:1;margin:0" onclick="matNeed(\''+k+'\')">'+MAT_NEED[k]+'</button>').join('')+'</div>';
+  h+='<label>ملاحظة للمستودع (اختياري)</label><input id="mat_note" value="'+esc(F.note)+'" placeholder="مثال: اللوح من نفس البلوك لو متاح">';
+  h+='<div class="hint" style="margin:8px 0">هيوصل إشعار لـ: محمد ماهر · أكرم العزوني · محمد ناصر — ويوصل للمندوب'+(MAT_ALL?'':'<br><b style="font-weight:400;color:#8E2B20">وضع التجربة: الإشعارات توصلك إنت بس</b>')+'</div>';
+  h+='<button class="btn g" onclick="matSend()">إرسال الطلب للمستودع</button><button class="btn ghost" onclick="openOrder('+F.row+')">رجوع</button>';
+  openSheet(h);
+}
+function matStep(i,d){ matRead(); MATF.items[i].q=Math.max(0,(Number(MATF.items[i].q)||0)+d); matDraw(); }
+function matAdd(){ matRead(); MATF.items.push({n:'',s:'',q:1,u:'لوح'}); matDraw(); }
+function matDel(i){ matRead(); MATF.items.splice(i,1); if(!MATF.items.length) MATF.items.push({n:'',s:'',q:1,u:'لوح'}); matDraw(); }
+function matNeed(k){ matRead(); MATF.need=k; matDraw(); }
+function matNow(){ const n=new Date(); return D.today+'T'+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
+function matSend(){
+  matRead(); const F=MATF; const items=F.items.filter(x=>String(x.n).trim()&&Number(x.q)>0).map(x=>({n:String(x.n).trim(),s:String(x.s||'').trim(),q:Number(x.q),u:String(x.u||'').trim()}));
+  if(!items.length) return toast('اكتب صنف واحد على الأقل بعدد',true);
+  if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true);
+  const data={items,need:F.need,note:String(F.note||'').trim()}, me=D.user.name, at=matNow();
+  quick('appMat',[F.row,'req',data],[F.row],o=>{ const old=o.mat||{}; o.mat=Object.assign({},old,data,{st:'req',by:old.by||me,at:old.at||at}); },'اتبعت طلب المواد للمستودع');
+}
+function matAct(row,act){
+  if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true);
+  const me=D.user.name, at=matNow();
+  const P={cancel:[o=>{ o.mat=null; },'اتلغى طلب المواد'],start:[o=>{ o.mat=Object.assign({},o.mat,{st:'prep',pBy:me,pAt:at}); },'بدأ التجهيز'],done:[o=>{ o.mat=Object.assign({},o.mat,{st:'done',dBy:me,dAt:at}); if(!o.mat.pAt){ o.mat.pAt=at; o.mat.pBy=me; } },'المواد دخلت المصنع واتبلّغ المصنع والمندوب']}[act];
+  if(!P) return; quick('appMat',[row,act,{}],[row],P[0],P[1]);
+}
+function matShort(row){
+  openSheet('<h3>صنف ناقص أو مش متاح</h3><div class="sub">اكتب إيه اللي ناقص، وهيتبلّغ المصنع والمندوب</div><input id="mat_sh" placeholder="مثال: ألواح سفير وايت 3 سم — متاح لوح واحد بس"><button class="btn red" onclick="matShortSend('+row+')">إرسال التنبيه</button><button class="btn ghost" onclick="openOrder('+row+')">رجوع</button>');
+}
+function matShortSend(row){
+  const t=($('mat_sh')||{}).value||''; if(!t.trim()) return toast('اكتب الصنف الناقص',true);
+  if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true);
+  const me=D.user.name, at=matNow();
+  quick('appMat',[row,'short',{note:t.trim()}],[row],o=>{ o.mat=Object.assign({},o.mat,{short:{note:t.trim(),by:me,at}}); if(o.mat.st==='req'){ o.mat.st='prep'; o.mat.pBy=me; o.mat.pAt=at; } },'اتبلّغ المصنع والمندوب بالصنف الناقص');
+}
+/* بلاطة «طلبات التجهيز» عند ماهر/أكرم */
+function matList(){ return (D.orders||[]).filter(o=>!o.cancelled&&o.mat&&(o.mat.st==='req'||o.mat.st==='prep')).sort((a,b)=>(a.mat.need==='now'?0:1)-(b.mat.need==='now'?0:1)||String(a.mat.at).localeCompare(String(b.mat.at))); }
+function matTile(){ if(!matOn()) return ''; const L=matList(); const on=(typeof LDV!=='undefined'&&LDV==='mat');
+  return '<div onclick="ldSet(\'mat\')" style="cursor:pointer;margin:8px 0 0;padding:10px 12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;background:'+(L.length?'#065A36':'#fff')+';color:'+(L.length?'#fff':'#1A1A1A')+';border:'+(on?'2px solid #B59433':'1px solid #DDD5BE')+'"><span>📦 طلبات تجهيز مواد للمصنع</span><span style="font-size:20px">'+L.length+'</span></div>'; }
+function matLdList(){ const L=matList(); if(!L.length) return '<div class="empty"><div class="ic">📦</div>لا توجد طلبات تجهيز حاليًا</div>';
+  return '<div class="sb">'+L.map(o=>{ const m=o.mat; const b=[];
+    if(m.st==='req') b.push('<button class="ok" onclick="event.stopPropagation();matAct('+o.row+',\'start\')">▶ بدأ التجهيز</button>');
+    b.push('<button class="ok" onclick="event.stopPropagation();matAct('+o.row+',\'done\')">✓ دخلت المصنع</button>');
+    return card(o,'<div class="sub" style="margin-top:6px">'+(m.items||[]).map(x=>esc(x.n)+' '+esc(String(x.q))+' '+esc(x.u||'')).join(' · ')+'<br>مطلوب: '+(MAT_NEED[m.need]||'')+' · طلبه '+esc(m.by||'')+' '+matTime(m.at)+'</div><div class="qb">'+b.join('')+'</div>'); }).join('')+'</div>'; }
+/* تنبيه بسيط قبل «بدأ التصنيع» لو المواد لسه ما دخلتش (من غير قفل) */
+function matStartGuard(rows,go){
+  if(!matOn()) return go();
+  const miss=rows.map(find).filter(o=>o&&!(o.mat&&o.mat.st==='done'));
+  if(!miss.length) return go();
+  window._matGo=go;
+  openSheet('<h3>تنبيه</h3><div class="sub" style="line-height:1.8">'+(miss.length>1?miss.length+' طلبات موادها':'مواد الطلب')+' لسه ما اتسجلش إنها دخلت المصنع.<br>'+miss.map(o=>esc(o.client)+' · '+matPill(o)).join('<br>')+'</div><button class="btn gold" onclick="closeSheet();window._matGo()">▶ ابدأ التصنيع برضه</button><button class="btn ghost" onclick="closeSheet()">رجوع</button>');
+}
+let MATWH=false;
+function matWhTog(){ MATWH=!MATWH; render(); }
+function matWhBlock(){ if(!matOn()) return ''; const L=matList(); if(!L.length&&!MATWH) return '';
+  return '<div onclick="matWhTog()" style="cursor:pointer;margin:8px 0;padding:10px 12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;background:'+(L.length?'#065A36':'#fff')+';color:'+(L.length?'#fff':'#1A1A1A')+';border:'+(MATWH?'2px solid #B59433':'1px solid #DDD5BE')+'"><span>📦 طلبات تجهيز مواد للمصنع'+(MATWH?' · إخفاء':'')+'</span><span style="font-size:20px">'+L.length+'</span></div>'+(MATWH?matLdList():''); }
 </script>
 </body>
 </html>
