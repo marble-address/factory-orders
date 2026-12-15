@@ -92,7 +92,7 @@ body.sbx1 #sbx1{display:block;position:fixed;top:0;left:0;right:0;height:env(saf
 body.sbx1 .top{background-color:#04432B}
 #bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:40;background:linear-gradient(90deg,transparent,var(--gold2),transparent);background-size:50% 100%;animation:slide 1s linear infinite;display:none}
 @keyframes slide{from{background-position:-50% 0}to{background-position:150% 0}}
-#asbar:empty{display:none}
+#asbar:empty{display:none}#asbar .asb{display:none} /* as4 (15 ديسمبر): «جرّب كـ» اتنقل جوه قائمة ☰ */ #npDr select.asm{width:100%;margin-top:6px;padding:8px 10px;font-size:14px;border-radius:10px;border:1px solid #E4DCC8;background:#fff}
 .asb{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--goldl);border-bottom:1px solid #E8D9A8;font-size:13px;color:#6B5310}
 .asb select{flex:1;padding:7px 10px;font-size:14px;border-radius:10px;background:#fff} .asv{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#1F5C3E;color:#fff;font-size:13.5px;line-height:1.5} .asv b{font-weight:600} .asv button{margin-inline-start:auto;flex:none;border:0;border-radius:10px;background:#fff;color:#1F5C3E;font:600 13.5px Arial;padding:7px 12px;cursor:pointer} .asret{position:fixed;left:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:19;border:0;border-radius:22px;background:#1F5C3E;color:#fff;font:600 14px Arial;padding:10px 16px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer} body.open .asret{display:none}
 .testb{padding:6px 14px;background:#FFF6DC;color:#8A6A10;font-size:12.5px;text-align:center;border-bottom:1px solid #EEDFAF}
@@ -4334,6 +4334,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
     /* np2: البحث و«مين أونلاين» دخلوا القائمة علشان الهيدر يفضى */
     const itB=document.getElementById('itB'), hasIt=!!(itB&&itB.style.display!=='none'&&typeof openItems==='function');
     let onN=null; try{ if(typeof onlList==='function'&&onlList()) onN=onlineSplit().on.length; }catch(e){}
+    try{ const AU=window.__AS_U; if(AU&&AU.length){ const vw=BOOT.k!==BASEK||!!D.as, wh=vw?(D.as||decodeURIComponent(String(BOOT.k).split('~')[1]||'')):''; h+='<div class="sec">جرّب كـ</div><div class="row"><div class="ic">👁️</div><div class="tx">شوف شاشة موظف زي ما هي<select class="asm" onchange="npClose();setAs(this.value)"><option value="">أنا ('+esc(ROLE_LABEL.admin)+')</option>'+AU.map(x=>'<option value="'+esc(x.name)+'"'+(wh===x.name?' selected':'')+'>'+esc(x.name)+' · '+esc(x.roleLabel)+'</option>').join('')+'</select></div></div>'; } }catch(e){}
     if(hasIt||onN!==null){ h+='<div class="sec">أدوات</div>';
       if(hasIt) h+='<button class="row" onclick="npGo(\'it\')"><div class="ic">🔍</div><div class="tx">أكواد وأسعار الأصناف في أودو<small>ابحث بالاسم أو الكود</small></div></button>';
       if(onN!==null) h+='<button class="row" onclick="npGo(\'onl\')"><div class="ic">👥</div><div class="tx">مين أونلاين ('+onN+')<small>المتصلين دلوقتي وآخر ظهور</small></div></button>'; }
