@@ -89,7 +89,7 @@ body.admin-view .top img{height:32px}
 /* sbx1: شيل ضبابية iOS 26 فوق الهيدر (تجربة المدير) */
 #sbx1{display:none}
 body.sbx1 #sbx1{display:block;position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:9;background:#04432B;pointer-events:none}
-body.sbx1 .top{background-color:#04432B}
+body.sbx1 .top{background-color:#04432B} /* hd1 (16 ديسمبر): الهيدر نازل تحت منطقة ضبابية الآيفون — شاشة المدير */ body.sbx1 .top .in,body.admin-view.sbx1 .top .in{padding-top:calc(46px + env(safe-area-inset-top))}
 #bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:40;background:linear-gradient(90deg,transparent,var(--gold2),transparent);background-size:50% 100%;animation:slide 1s linear infinite;display:none}
 @keyframes slide{from{background-position:-50% 0}to{background-position:150% 0}}
 #asbar:empty{display:none}#asbar .asb{display:none} /* as4 (15 ديسمبر): «جرّب كـ» اتنقل جوه قائمة ☰ */ #npDr select.asm{width:100%;margin-top:6px;padding:8px 10px;font-size:14px;border-radius:10px;border:1px solid #E4DCC8;background:#fff}
