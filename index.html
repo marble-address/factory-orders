@@ -1895,10 +1895,10 @@ function openOrder(row){
   if (!readOnlyWarehouse && canEdit() && !o.cancelled) {
     window._ed={ due:iso(o.due), artDetails:o.artDetails||'' };
     productionFields.forEach(([key])=>{ window._ed[key]=o[key] ?? ''; });
-    h+='<hr class="s"><div class="ttl">المصنع</div><label>موعد الإنجاز</label><input type="date" id="f_due" value="'+iso(o.due)+'">'+
-      (o.due?'<label>سبب تغيير الموعد (عند تغييره)</label><input id="f_reason" placeholder="مثال: تأخر الخامة">':'')+
-      '<div class="production-qty">'+productionFields.filter(barmShow).map(([key,name,unit])=>'<div><label for="f_'+key+'"><span>'+name+'</span><b>'+unit+'</b></label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" id="f_'+key+'" value="'+esc(o[key] ?? '')+'"></div>').join('')+'</div>'+
-      '<label>تفاصيل الأعمال الفنية</label><input id="f_artd" value="'+esc(o.artDetails)+'">'+
+    h+='<hr class="s"><div class="ttl">المصنع</div>'+cpO('📅 موعد الإنجاز',o.due?dm(o.due):'<span style="color:#A93226">محتاج موعد</span>',!o.due)+'<label>موعد الإنجاز</label><input type="date" id="f_due" value="'+iso(o.due)+'">'+
+      (o.due?'<label>سبب تغيير الموعد (عند تغييره)</label><input id="f_reason" placeholder="مثال: تأخر الخامة">':'')+cpC()+cpO('📐 الكميات',cpQty(o),!cpHasQ(o))+
+      '<div class="production-qty">'+productionFields.filter(barmShow).map(([key,name,unit])=>'<div><label for="f_'+key+'"><span>'+name+'</span><b>'+unit+'</b></label><input type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" id="f_'+key+'" value="'+esc(o[key] ?? '')+'"></div>').join('')+'</div>'+cpC()+cpO('🛠 تفاصيل الأعمال الفنية',o.artDetails?'<span style="color:#555">'+esc(String(o.artDetails).slice(0,18))+(String(o.artDetails).length>18?'…':'')+'</span>':'<span style="color:#999">فاضي</span>',false)+
+      '<label>تفاصيل الأعمال الفنية</label><input id="f_artd" value="'+esc(o.artDetails)+'">'+cpC()+
       '<button class="btn g" id="b_save" onclick="saveEdit('+row+')">حفظ</button>'+(o.done ? (o.whLoaded ? '' : '<hr class="s"><button class="btn lt" onclick="openUndo('+row+')">تراجع عن الإنجاز</button>') : (nf()&&!o.started ? (o.due&&fwCanWork()?'<hr class="s"><div class="hint">لازم تبدأ التصنيع الأول، وبعدها يظهر زرار «تم التصنيع».</div><button class="btn gold" onclick="closeSheet();fwStart(['+row+'])">▶ بدأ التصنيع</button>':'') : '<hr class="s"><div class="hint">انتهى التصنيع؟</div><button class="btn gold" onclick="confirmDone('+row+',true)">'+(nf()?'✓ تم التصنيع':'تم الإنجاز ✓')+'</button>'));
   }
   if (!readOnlyWarehouse && qtyOnly() && !o.cancelled) h+=qtyBlock(o,row);
@@ -1907,7 +1907,7 @@ function openOrder(row){
       '<button class="btn g" id="b_due" onclick="saveInitialDue('+row+')">تحديد الموعد</button>';
   }
   if (!readOnlyWarehouse && canCancel(o)) h+='<button class="btn red" onclick="openCancel('+row+')">إلغاء الطلب</button>';
-  h+='<hr class="s"><div class="ttl">سجل الطلب</div><div id="hist" class="hint">جاري التحميل…</div><button class="btn ghost" onclick="closeSheet()">إغلاق</button>';
+  h+=(cpOn()?cpO('🕘 سجل الطلب','',false):'<hr class="s"><div class="ttl">سجل الطلب</div>')+'<div id="hist" class="hint">جاري التحميل…</div>'+cpC()+'<button class="btn ghost" onclick="closeSheet()">إغلاق</button>';
   openSheet(h);
   call('appGetHistory', BOOT.k, row).then(list=>{ const el=$('hist'); if(!el) return;
     if (!list.length){ el.textContent='لا توجد تعديلات مسجلة.'; return; }
@@ -4515,6 +4515,14 @@ let MATWH=false;
 function matWhTog(){ MATWH=!MATWH; render(); }
 function matWhBlock(){ if(!matOn()) return ''; const L=matList(); if(!L.length&&!MATWH) return '';
   return '<div onclick="matWhTog()" style="cursor:pointer;margin:8px 0;padding:10px 12px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;background:'+(L.length?'#065A36':'#fff')+';color:'+(L.length?'#fff':'#1A1A1A')+';border:'+(MATWH?'2px solid #B59433':'1px solid #DDD5BE')+'"><span>📦 طلبات تجهيز مواد للمصنع'+(MATWH?' · إخفاء':'')+'</span><span style="font-size:20px">'+L.length+'</span></div>'+(MATWH?matLdList():''); }
+
+/* cp1 (15 ديسمبر): صفحة الطلب مختصرة — موعد الإنجاز والكميات والأعمال الفنية والسجل في أقسام بتتفتح بسهم. شاشة المدير بس */
+function cpOn(){ return matOn(); }
+try{ document.head.insertAdjacentHTML('beforeend','<style>details.cp>summary::-webkit-details-marker{display:none}details.cp>summary::marker{content:""}details.cp[open] .cpa{transform:rotate(180deg)}</style>'); }catch(e){}
+function cpO(title,sum,open){ if(!cpOn()) return ''; return '<details class="cp"'+(open?' open':'')+' style="border:1px solid #E7DFC8;border-radius:12px;padding:0 12px;margin:8px 0;background:#FFFDF8"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;font-size:14px;color:#1A1A1A"><span>'+title+'</span><span style="font-size:12px;display:flex;align-items:center;gap:6px">'+sum+' <span class="cpa" style="color:#999;display:inline-block;transition:transform .15s">▾</span></span></summary><div style="padding:0 0 10px">'; }
+function cpC(){ return cpOn()?'</div></details>':''; }
+function cpHasQ(o){ return productionFields.some(([k])=>Number(o[k]||0)>0); }
+function cpQty(o){ return cpHasQ(o)?'<span style="color:#065A36">✓ تم إدخال الكميات</span>':'<span style="color:#A93226">لسه ما اتدخلتش</span>'; }
 </script>
 </body>
 </html>
