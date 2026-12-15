@@ -4399,27 +4399,35 @@ let MATF=null;
 function matOpenReq(row){
   const o=find(row); if(!o) return;
   const src=(o.mat&&o.mat.items&&o.mat.items.length)?o.mat.items:(o.woItems||[]);
-  MATF={row,items:src.map(x=>({n:x.n||'',s:x.s||'',q:Number(x.q)||0,u:x.u||'',wo:x.wo??x.q})),need:(o.mat&&o.mat.need)||'now',note:(o.mat&&o.mat.note)||''};
+  MATF={row,items:src.map(x=>({n:x.n||'',s:x.s||'',q:Number(x.q)||0,u:x.u||'',wo:x.wo??x.q})),need:(o.mat&&o.mat.need)||'now',note:(o.mat&&o.mat.note)||'',ph:null};
   if(!MATF.items.length) MATF.items.push({n:'',s:'',q:1,u:'لوح'});
   matDraw();
 }
 function matRead(){ if(!MATF) return; MATF.items.forEach((x,i)=>{ const g=k=>$('mi_'+k+'_'+i); if(g('n')){ x.n=g('n').value; x.s=g('s').value; x.q=Number(g('q').value)||0; x.u=g('u').value; } }); const nt=$('mat_note'); if(nt) MATF.note=nt.value; }
 function matDraw(){
   const F=MATF, o=find(F.row); const fromWo=!(o.mat&&o.mat.items&&o.mat.items.length)&&(o.woItems||[]).length;
-  let h='<h3>📦 طلب تجهيز المواد</h3><div class="sub">'+esc(o.client)+' · '+esc(o.so||o.wid)+'</div>';
-  h+='<div class="hint" style="background:#FBF6E9;border-radius:10px;padding:8px 10px;margin:8px 0">'+(fromWo?'الأصناف متعبّية من أمر التشغيل — عدّل العدد أو زوّد صنف':'اكتب الأصناف المطلوبة من المستودع (درج، ألواح…)')+((o.photos||[]).length?' · <a href="#" onclick="event.preventDefault();viewPhotos('+F.row+',0)">📄 افتح أمر التشغيل</a>':'')+'</div>';
-  h+=F.items.map((x,i)=>'<div style="border:1px solid #EFE8D6;border-radius:10px;padding:8px;margin:6px 0;display:flex;flex-direction:column;gap:6px">'+
-    '<div style="display:flex;gap:6px"><input id="mi_n_'+i+'" value="'+esc(x.n)+'" placeholder="الصنف (مثال: درج كريمو وايت)" style="flex:1"><button class="btn lt" style="width:44px;margin:0" onclick="matDel('+i+')" aria-label="حذف">✕</button></div>'+
-    '<div style="display:flex;gap:6px;align-items:center"><input id="mi_s_'+i+'" value="'+esc(x.s)+'" placeholder="المقاس / السمك" style="flex:1">'+
-    '<button class="btn lt" style="width:40px;margin:0" onclick="matStep('+i+',-1)">−</button><input id="mi_q_'+i+'" type="number" inputmode="decimal" value="'+x.q+'" style="width:58px;text-align:center"><button class="btn lt" style="width:40px;margin:0" onclick="matStep('+i+',1)">+</button>'+
-    '<input id="mi_u_'+i+'" value="'+esc(x.u)+'" placeholder="لوح" style="width:62px"></div>'+(x.wo!=null&&x.wo!==''&&fromWo?'<div style="font-size:11px;color:#666">أمر التشغيل: '+esc(String(x.wo))+' '+esc(x.u)+'</div>':'')+'</div>').join('');
-  h+='<button class="btn lt" onclick="matAdd()">+ إضافة صنف</button>';
-  h+='<label>المواد مطلوبة إمتى؟</label><div style="display:flex;gap:6px">'+Object.keys(MAT_NEED).map(k=>'<button class="btn '+(k===F.need?'g':'lt')+'" style="flex:1;margin:0" onclick="matNeed(\''+k+'\')">'+MAT_NEED[k]+'</button>').join('')+'</div>';
-  h+='<label>ملاحظة للمستودع (اختياري)</label><input id="mat_note" value="'+esc(F.note)+'" placeholder="مثال: اللوح من نفس البلوك لو متاح">';
-  h+='<div class="hint" style="margin:8px 0">هيوصل إشعار لـ: محمد ماهر · أكرم العزوني · محمد ناصر — ويوصل للمندوب'+(MAT_ALL?'':'<br><b style="font-weight:400;color:#8E2B20">وضع التجربة: الإشعارات توصلك إنت بس</b>')+'</div>';
+  const ids=(o.photos||[]).filter(x=>!isLocalPh(x));
+  const sb='height:32px;min-width:32px;border:1px solid #D9CFB4;border-radius:8px;background:#F6F1E4;color:#5A4A1A;font-size:15px;padding:0 6px;font-family:inherit';
+  const inp='width:auto;height:34px;min-height:0;margin:0;border:1px solid #E2DAC4;border-radius:8px;padding:0 8px;font-size:16px;font-family:inherit;background:#fff;min-width:0;box-shadow:none';
+  let h='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0;font-size:17px">📦 طلب تجهيز المواد</h3><span style="font-size:12px;color:#777">'+esc(o.client)+' · '+esc(o.so||o.wid)+'</span></div>';
+  if(ids.length){
+    h+='<div style="display:flex;gap:6px;align-items:center;margin:8px 0 4px;overflow-x:auto"><span style="font-size:12px;color:#555;white-space:nowrap">أمر التشغيل:</span>'+ids.map((id,i)=>'<img src="'+thumbUrl(id,200)+'" onclick="matPh('+i+')" style="width:44px;height:56px;object-fit:cover;border-radius:6px;cursor:pointer;border:'+(F.ph===i?'2px solid #065A36':'1px solid #D9CFB4')+'">').join('')+'</div>';
+    if(F.ph!=null&&ids[F.ph]) h+='<div style="position:relative;margin:4px 0 8px;border:1px solid #D9CFB4;border-radius:10px;overflow:auto;max-height:55vh;background:#F7F5EF"><img src="'+bigUrl(ids[F.ph])+'" onerror="this.onerror=null;this.src=\''+thumbUrl(ids[F.ph],1600)+'\'" style="width:100%;display:block"><button onclick="matPh(null)" style="position:sticky;bottom:6px;margin:6px;'+sb+';background:#fff">✕ إخفاء الصورة</button></div>';
+  }
+  h+='<div style="font-size:12px;color:#6B5A2A;background:#FBF6E9;border-radius:8px;padding:6px 8px;margin:6px 0">'+(fromWo?'✓ الأصناف متعبّية من أمر التشغيل زي ما المندوب كاتبها — عدّل اللي محتاجه':(o.mat&&o.mat.st?'تعديل طلب المواد':'اكتب الأصناف المطلوبة من المستودع'))+'</div>';
+  h+=F.items.map((x,i)=>'<div style="border:1px solid #EFE8D6;border-radius:9px;padding:6px;margin:5px 0;display:flex;flex-direction:column;gap:5px">'+
+    '<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;font-size:11px;color:#8A7A4A;text-align:center">'+(i+1)+'</span><input id="mi_n_'+i+'" value="'+esc(x.n)+'" placeholder="الصنف" style="'+inp+';flex:1"><button onclick="matDel('+i+')" aria-label="حذف" style="'+sb+';background:#fff;color:#999">✕</button></div>'+
+    '<div style="display:flex;gap:5px;align-items:center;padding-right:23px"><input id="mi_s_'+i+'" value="'+esc(x.s)+'" placeholder="المقاس" style="'+inp+';flex:1;color:#555">'+
+    '<button onclick="matStep('+i+',-1)" style="'+sb+'">−</button><input id="mi_q_'+i+'" type="number" inputmode="decimal" value="'+x.q+'" style="'+inp+';width:52px;padding:0 2px;text-align:center;direction:ltr"><button onclick="matStep('+i+',1)" style="'+sb+'">+</button>'+
+    '<input id="mi_u_'+i+'" value="'+esc(x.u)+'" placeholder="الوحدة" style="'+inp+';width:58px;padding:0 4px;text-align:center"></div></div>').join('');
+  h+='<button onclick="matAdd()" style="'+sb+';width:100%;margin:2px 0 8px;font-size:13px">+ إضافة صنف</button>';
+  h+='<div style="font-size:12px;color:#555;margin:4px 0">المواد مطلوبة إمتى؟</div><div style="display:flex;gap:5px">'+Object.keys(MAT_NEED).map(k=>'<button onclick="matNeed(\''+k+'\')" style="'+sb+';flex:1;font-size:13px;'+(k===F.need?'background:#065A36;color:#fff;border-color:#065A36':'')+'">'+MAT_NEED[k]+'</button>').join('')+'</div>';
+  h+='<input id="mat_note" value="'+esc(F.note)+'" placeholder="ملاحظة للمستودع (اختياري)" style="'+inp+';width:100%;margin:8px 0 6px">';
+  h+='<div style="font-size:11px;color:#777;margin:0 0 6px">إشعار لـ: محمد ماهر · أكرم العزوني · محمد ناصر · والمندوب'+(MAT_ALL?'':' — <span style="color:#8E2B20">وضع التجربة: الإشعارات ليك إنت بس</span>')+'</div>';
   h+='<button class="btn g" onclick="matSend()">إرسال الطلب للمستودع</button><button class="btn ghost" onclick="openOrder('+F.row+')">رجوع</button>';
   openSheet(h);
 }
+function matPh(i){ matRead(); MATF.ph=(MATF.ph===i?null:i); matDraw(); }
 function matStep(i,d){ matRead(); MATF.items[i].q=Math.max(0,(Number(MATF.items[i].q)||0)+d); matDraw(); }
 function matAdd(){ matRead(); MATF.items.push({n:'',s:'',q:1,u:'لوح'}); matDraw(); }
 function matDel(i){ matRead(); MATF.items.splice(i,1); if(!MATF.items.length) MATF.items.push({n:'',s:'',q:1,u:'لوح'}); matDraw(); }
