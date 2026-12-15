@@ -2473,7 +2473,7 @@ function fwHead(name,date,L,hb,hc,icTop,icBot,noQty){
 const fwDayIc=d=>[Number(d.slice(8,10)),DAYS[dow(d)].replace('ال','')];
 
 /* ---------- كارت «إنجاز اليوم»: كل اللي خلص النهاردة + 3 فلاتر ---------- */
-const ACHON=()=>!!(D && Object.prototype.hasOwnProperty.call(D,'as')); // تجربة: المدير بس
+const ACHON=()=>false; // pub1 (15 ديسمبر): كارت «إنجاز اليوم» اتشال من شاشة المدير كمان
 let ACH='';
 function achSet(k){ ACH = ACH===k ? '' : k; render(); }
 function achCard(side){
@@ -4347,7 +4347,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
       '<div class="row"><div class="ic">📦</div><div class="tx">تحديثات طلباتي <span class="lock">أساسي</span><small>الموعد · بدء وتم التصنيع · التحميل</small></div><span class="tg lk" aria-label="دايمًا شغالة"></span></div>'+
       '<div class="row"><div class="ic">💬</div><div class="tx">رسائل وفويس الطلبات<small>من المصنع والمستودع والإدارة</small></div>'+t('msg')+'</div>'+
       '<div class="row"><div class="ic">📢</div><div class="tx">الإشعارات العامة<small>إعلانات وتحديثات التطبيق</small></div>'+t('gen')+'</div>'+
-      (cpOn()?'</details>':'')+'<div class="sec">التطبيق</div>'+
+      (cpOn()?'</details>':'')+'<div class="sec">التطبيق</div>'+(matOn()?'<button class="row" onclick="npClose();upOpen()"><div class="ic">🎬</div><div class="tx">إيه الجديد في التحديث<small>فيديو قصير بيشرح طلب تجهيز المواد والشكل الجديد</small></div></button>':'')+
       '<button class="row" onclick="npReload()"><div class="ic">↻</div><div class="tx">تحديث التطبيق<small>يجيب آخر نسخة فورًا</small></div></button>'+
       '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np4</span></div>';
     dr.innerHTML=h;
@@ -4369,7 +4369,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
 </script>
 <script>
 /* ===== mat1 (15 ديسمبر): طلب تجهيز مواد الطلب — المصنع يطلب، ماهر يجهّز، الكل يتابع. MAT_ALL=false = على شاشة المدير و«جرّب كـ» بس ===== */
-const MAT_ALL=false;
+const MAT_ALL=true; // pub1: طلب تجهيز المواد + الشكل المختصر + فيديو التحديث اتفتحوا للكل
 function matOn(){ try{ return MAT_ALL || (role()==='admin' && !matPrev()); }catch(e){ return false; } } /* pv1: «جرّب كـ» بيعرض شاشة الموظف زي ما هي عنده بالظبط */
 function matPrev(){ try{ return String(BOOT.k||'').includes('~') || !!(D&&D.as); }catch(e){ return false; } }
 const MAT_NEED={now:'حالًا','2h':'خلال ساعتين',tom:'غدًا أول الدوام'};
@@ -4550,6 +4550,16 @@ try{ document.head.insertAdjacentHTML('beforeend','<style>.fw-grp.cpx .fw-tl,.fw
 (function(){ try{ const _r=render; render=function(){ const x=_r.apply(this,arguments); try{ document.body.classList.toggle('cpm',cpOn()); setTimeout(cpGroups,0); }catch(e){} return x; }; }catch(e){}
   try{ const _j=fwJump; fwJump=function(d){ CPG['fwg_'+d]=false; return _j.apply(this,arguments); }; }catch(e){}
   try{ const _s=fwSetF; fwSetF=function(id){ const x=_s.apply(this,arguments); try{ if(cpOn()&&id!=='in'&&!(FW_FF[id]&&FW_FF[id].link)) setTimeout(()=>{ const e=document.querySelector('.fw-active'); if(e) window.scrollTo({top:e.getBoundingClientRect().top+window.scrollY-(typeof fwTopOff==='function'?fwTopOff():80),behavior:'smooth'}); },60); }catch(e){} return x; }; }catch(e){} })();
+</script>
+<script>
+/* up1 (15 ديسمبر): فيديو «إيه الجديد» — بيظهر مرة واحدة على كل موبايل بعد النشر، وبعدها من قائمة ☰ */
+const UP_V='up1', UP_URL='up1.mp4?v=1';
+function upOpen(){ openSheet('<h3 style="margin:0 0 4px;font-size:18px">🎬 إيه الجديد في التطبيق</h3><div class="sub" style="margin-bottom:8px">طلب تجهيز مواد الطلب · وشكل أبسط وأسرع</div>'+
+  '<video src="'+UP_URL+'" controls playsinline autoplay muted preload="auto" style="width:100%;max-height:68vh;border-radius:14px;background:#F5F1E8;display:block"></video>'+
+  '<button class="btn g" onclick="closeSheet()">تمام، فهمت ✓</button>'); }
+(function(){ let done=false; try{ const _r=render; render=function(){ const x=_r.apply(this,arguments);
+  if(!done&&D&&D.user){ done=true; try{ if(MAT_ALL&&matOn()&&!matPrev()&&D&&D.user&&D.user.role!=='tv'&&localStorage.getItem('ma_up_seen')!==UP_V){ setTimeout(()=>{ fetch(UP_URL,{method:'HEAD',cache:'no-store'}).then(r=>{ if(!r.ok||document.body.classList.contains('open')) return; localStorage.setItem('ma_up_seen',UP_V); upOpen(); }).catch(()=>{}); },1500); } }catch(e){} }
+  return x; }; }catch(e){} })();
 </script>
 </body>
 </html>
