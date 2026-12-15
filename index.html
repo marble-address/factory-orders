@@ -4382,63 +4382,73 @@ function matTimeline(o){ const m=o.mat||{}; const st=m.st==='done'?3:m.st==='pre
   return '<div style="margin:6px 0">'+L.map((x,i)=>{ const ok=st>=x[3];
     return '<div style="display:flex;gap:10px;min-height:32px"><div style="display:flex;flex-direction:column;align-items:center;width:14px"><div style="width:12px;height:12px;border-radius:6px;margin-top:3px;'+(ok?'background:#065A36':'background:#fff;border:1px solid #C9B98A')+'"></div>'+(i<2?'<div style="width:2px;flex:1;background:'+(st>x[3]?'#065A36':'#E4DCC6')+'"></div>':'')+'</div>'+
       '<div style="padding-bottom:6px"><div style="font-size:13px;color:'+(ok?'#1A1A1A':'#888')+'">'+x[0]+'</div><div style="font-size:11px;color:#666">'+(ok?esc([x[1],matTime(x[2]),x[4]].filter(Boolean).join(' · ')):'لسه')+'</div></div></div>'; }).join('')+'</div>'; }
-function matItemsHtml(o){ const it=(o.mat&&o.mat.items)||[]; if(!it.length) return '';
-  return '<div style="display:flex;flex-direction:column;gap:5px;margin:6px 0">'+it.map(x=>'<div style="display:flex;gap:8px;align-items:center;border:1px solid #EFE8D6;border-radius:10px;padding:7px 10px"><div style="flex:1"><div style="font-size:13px">'+esc(x.n)+'</div>'+(x.s?'<div style="font-size:11px;color:#666">'+esc(x.s)+'</div>':'')+'</div><div style="color:#065A36;font-size:14px;white-space:nowrap">'+esc(String(x.q))+' '+esc(x.u||'')+'</div></div>').join('')+'</div>'; }
+function matItemsHtml(o){ const m=o.mat||{}; let x0='';
+  if(m.text) x0+='<div style="white-space:pre-line;font-size:14px;line-height:1.7;background:#FBF6E9;border-radius:10px;padding:8px 10px;margin:6px 0">'+esc(m.text)+'</div>';
+  if(m.voice) x0+='<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="font-size:13px;color:#065A36;white-space:nowrap">🎤 فويس</span><audio controls preload="none" src="'+matVUrl(m.voice)+'" style="flex:1;height:34px;min-width:0"></audio></div>';
+  const it=m.items||[]; if(!it.length) return x0; return x0+
+  '<div style="display:flex;flex-direction:column;gap:5px;margin:6px 0">'+it.map(x=>'<div style="display:flex;gap:8px;align-items:center;border:1px solid #EFE8D6;border-radius:10px;padding:7px 10px"><div style="flex:1"><div style="font-size:13px">'+esc(x.n)+'</div>'+(x.s?'<div style="font-size:11px;color:#666">'+esc(x.s)+'</div>':'')+'</div><div style="color:#065A36;font-size:14px;white-space:nowrap">'+esc(String(x.q))+' '+esc(x.u||'')+'</div></div>').join('')+'</div>'; }
 function matBlock(o,row){
   if(!matOn()||o.cancelled) return '';
   const m=o.mat||{}; let h='<hr class="s"><div class="ttl" style="display:flex;align-items:center;justify-content:space-between">📦 مواد الطلب '+matPill(o)+'</div>';
   if(m.st){ h+=matTimeline(o)+matItemsHtml(o);
     if(m.note) h+='<div class="sub">ملاحظة المصنع: '+esc(m.note)+'</div>';
     if(m.short) h+='<div style="background:#FDECEA;color:#8E2B20;border-radius:8px;padding:8px 10px;font-size:12px;margin:6px 0">صنف ناقص: '+esc(m.short.note||'')+' · '+esc(m.short.by||'')+' '+matTime(m.short.at)+'</div>'; }
-  if(matCanReq() && !o.done && (!m.st || m.st==='req')) h+='<button class="btn g" onclick="matOpenReq('+row+')">'+(m.st?'✏️ تعديل طلب المواد':'📦 طلب تجهيز المواد من المستودع')+'</button>'+(m.st==='req'?'<button class="btn lt" onclick="matAct('+row+',\'cancel\')">إلغاء طلب المواد</button>':'');
+  if(matCanReq() && !o.done && !m.st) h+='<button class="btn gold" onclick="matQuick('+row+')">⚡ إرسال سريع: جهّز حسب أمر التشغيل</button>';
+  if(matCanReq() && !o.done && (!m.st || m.st==='req')) h+='<button class="btn g" onclick="matOpenReq('+row+')">'+(m.st?'✏️ تعديل طلب المواد':'📦 طلب تجهيز المواد (كتابة أو فويس)')+'</button>'+(m.st==='req'?'<button class="btn lt" onclick="matAct('+row+',\'cancel\')">إلغاء طلب المواد</button>':'');
   if(matCanPrep() && m.st==='req') h+='<button class="btn g" onclick="matAct('+row+',\'start\')">▶ بدأ التجهيز</button>';
   if(matCanPrep() && (m.st==='req'||m.st==='prep')) h+='<button class="btn g" onclick="matAct('+row+',\'done\')">✓ تم التجهيز ودخلت المصنع</button><button class="btn red" onclick="matShort('+row+')">في صنف ناقص أو مش متاح</button>';
+  if(m.st) h+='<button class="btn lt" onclick="matChat()">💬 رد أو فويس على الطلب</button>';
   return h;
 }
+function matChat(){ const b=$('pmBox'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'}); else toast('رسائل الطلب بتظهر تحت في نفس الطلب',true); }
+const MAT_QT='جهّز حسب أمر التشغيل';
+function matQuick(row){ if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true); const me=D.user.name, at=matNow(), data={text:MAT_QT,voice:'',vdur:0,need:'now'};
+  quick('appMat',[row,'req',data],[row],o=>{ o.mat=Object.assign({},data,{st:'req',items:[],by:me,at}); },'اتبعت للمستودع: جهّز حسب أمر التشغيل'); }
 let MATF=null;
+function matWoText(o){ return (o.woItems||[]).map(x=>'• '+x.n+(x.s?' · '+x.s:'')+' — '+x.q+' '+(x.u||'')).join('\n'); }
 function matOpenReq(row){
-  const o=find(row); if(!o) return;
-  const src=(o.mat&&o.mat.items&&o.mat.items.length)?o.mat.items:(o.woItems||[]);
-  MATF={row,items:src.map(x=>({n:x.n||'',s:x.s||'',q:Number(x.q)||0,u:x.u||'',wo:x.wo??x.q})),need:(o.mat&&o.mat.need)||'now',note:(o.mat&&o.mat.note)||'',ph:null};
-  if(!MATF.items.length) MATF.items.push({n:'',s:'',q:1,u:'لوح'});
+  const o=find(row); if(!o) return; const m=o.mat||{};
+  let t=m.text||''; if(!t&&m.items&&m.items.length) t=m.items.map(x=>'• '+x.n+(x.s?' · '+x.s:'')+' — '+x.q+' '+(x.u||'')).join('\n'); if(!t) t=matWoText(o);
+  MATF={row,text:t,need:m.need||'now',note:'',voice:m.voice?{id:m.voice,dur:m.vdur||0}:null,ph:0,fromWo:!m.st&&!!(o.woItems||[]).length};
   matDraw();
 }
-function matRead(){ if(!MATF) return; MATF.items.forEach((x,i)=>{ const g=k=>$('mi_'+k+'_'+i); if(g('n')){ x.n=g('n').value; x.s=g('s').value; x.q=Number(g('q').value)||0; x.u=g('u').value; } }); const nt=$('mat_note'); if(nt) MATF.note=nt.value; }
+function matRead(){ if(!MATF) return; const t=$('mat_txt'); if(t) MATF.text=t.value; }
+function matVUrl(v){ if(!v) return ''; if(v.b64) return 'data:'+(v.mime||'audio/mp4')+';base64,'+v.b64; return String(v.id||v).indexOf('sb:')===0?window.SBF+String(v.id||v).slice(3):''; }
 function matDraw(){
-  const F=MATF, o=find(F.row); const fromWo=!(o.mat&&o.mat.items&&o.mat.items.length)&&(o.woItems||[]).length;
-  const ids=(o.photos||[]).filter(x=>!isLocalPh(x));
-  const sb='height:32px;min-width:32px;border:1px solid #D9CFB4;border-radius:8px;background:#F6F1E4;color:#5A4A1A;font-size:15px;padding:0 6px;font-family:inherit';
-  const inp='width:auto;height:34px;min-height:0;margin:0;border:1px solid #E2DAC4;border-radius:8px;padding:0 8px;font-size:16px;font-family:inherit;background:#fff;min-width:0;box-shadow:none';
-  let h='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3 style="margin:0;font-size:17px">📦 طلب تجهيز المواد</h3><span style="font-size:12px;color:#777">'+esc(o.client)+' · '+esc(o.so||o.wid)+'</span></div>';
-  if(ids.length){
-    h+='<div style="display:flex;gap:6px;align-items:center;margin:8px 0 4px;overflow-x:auto"><span style="font-size:12px;color:#555;white-space:nowrap">أمر التشغيل:</span>'+ids.map((id,i)=>'<img src="'+thumbUrl(id,200)+'" onclick="matPh('+i+')" style="width:44px;height:56px;object-fit:cover;border-radius:6px;cursor:pointer;border:'+(F.ph===i?'2px solid #065A36':'1px solid #D9CFB4')+'">').join('')+'</div>';
-    if(F.ph!=null&&ids[F.ph]) h+='<div style="position:relative;margin:4px 0 8px;border:1px solid #D9CFB4;border-radius:10px;overflow:auto;max-height:55vh;background:#F7F5EF"><img src="'+bigUrl(ids[F.ph])+'" onerror="this.onerror=null;this.src=\''+thumbUrl(ids[F.ph],1600)+'\'" style="width:100%;display:block"><button onclick="matPh(null)" style="position:sticky;bottom:6px;margin:6px;'+sb+';background:#fff">✕ إخفاء الصورة</button></div>';
-  }
-  h+='<div style="font-size:12px;color:#6B5A2A;background:#FBF6E9;border-radius:8px;padding:6px 8px;margin:6px 0">'+(fromWo?'✓ الأصناف متعبّية من أمر التشغيل زي ما المندوب كاتبها — عدّل اللي محتاجه':(o.mat&&o.mat.st?'تعديل طلب المواد':'اكتب الأصناف المطلوبة من المستودع'))+'</div>';
-  h+=F.items.map((x,i)=>'<div style="border:1px solid #EFE8D6;border-radius:9px;padding:6px;margin:5px 0;display:flex;flex-direction:column;gap:5px">'+
-    '<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;font-size:11px;color:#8A7A4A;text-align:center">'+(i+1)+'</span><input id="mi_n_'+i+'" value="'+esc(x.n)+'" placeholder="الصنف" style="'+inp+';flex:1"><button onclick="matDel('+i+')" aria-label="حذف" style="'+sb+';background:#fff;color:#999">✕</button></div>'+
-    '<div style="display:flex;gap:5px;align-items:center;padding-right:23px"><input id="mi_s_'+i+'" value="'+esc(x.s)+'" placeholder="المقاس" style="'+inp+';flex:1;color:#555">'+
-    '<button onclick="matStep('+i+',-1)" style="'+sb+'">−</button><input id="mi_q_'+i+'" type="number" inputmode="decimal" value="'+x.q+'" style="'+inp+';width:52px;padding:0 2px;text-align:center;direction:ltr"><button onclick="matStep('+i+',1)" style="'+sb+'">+</button>'+
-    '<input id="mi_u_'+i+'" value="'+esc(x.u)+'" placeholder="الوحدة" style="'+inp+';width:58px;padding:0 4px;text-align:center"></div></div>').join('');
-  h+='<button onclick="matAdd()" style="'+sb+';width:100%;margin:2px 0 8px;font-size:13px">+ إضافة صنف</button>';
-  h+='<div style="font-size:12px;color:#555;margin:4px 0">المواد مطلوبة إمتى؟</div><div style="display:flex;gap:5px">'+Object.keys(MAT_NEED).map(k=>'<button onclick="matNeed(\''+k+'\')" style="'+sb+';flex:1;font-size:13px;'+(k===F.need?'background:#065A36;color:#fff;border-color:#065A36':'')+'">'+MAT_NEED[k]+'</button>').join('')+'</div>';
-  h+='<input id="mat_note" value="'+esc(F.note)+'" placeholder="ملاحظة للمستودع (اختياري)" style="'+inp+';width:100%;margin:8px 0 6px">';
-  h+='<div style="font-size:11px;color:#777;margin:0 0 6px">إشعار لـ: محمد ماهر · أكرم العزوني · محمد ناصر · والمندوب'+(MAT_ALL?'':' — <span style="color:#8E2B20">وضع التجربة: الإشعارات ليك إنت بس</span>')+'</div>';
-  h+='<button class="btn g" onclick="matSend()">إرسال الطلب للمستودع</button><button class="btn ghost" onclick="openOrder('+F.row+')">رجوع</button>';
+  const F=MATF, o=find(F.row); const ids=(o.photos||[]).filter(x=>!isLocalPh(x));
+  const sb='height:34px;min-width:34px;border:1px solid #D9CFB4;border-radius:9px;background:#F6F1E4;color:#5A4A1A;font-size:14px;padding:0 10px;font-family:inherit';
+  let h='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px"><h3 style="margin:0;font-size:17px">📦 طلب تجهيز المواد</h3><span style="font-size:12px;color:#777">'+esc(o.client)+' · '+esc(o.so||o.wid)+'</span></div>';
+  if(ids.length){ const i=Math.min(F.ph||0,ids.length-1);
+    h+='<div style="border:1px solid #D9CFB4;border-radius:12px;overflow:auto;max-height:46vh;background:#F7F5EF;-webkit-overflow-scrolling:touch"><img src="'+bigUrl(ids[i])+'" onerror="this.onerror=null;this.src=\''+thumbUrl(ids[i],1600)+'\'" style="width:100%;display:block" alt="أمر التشغيل"></div>';
+    h+='<div style="display:flex;gap:6px;align-items:center;justify-content:space-between;margin:6px 0 10px"><span style="font-size:12px;color:#555">📄 أمر التشغيل'+(ids.length>1?' · صفحة '+(i+1)+' من '+ids.length:'')+'</span><span style="display:flex;gap:6px">'+(ids.length>1?'<button onclick="matPh('+((i+ids.length-1)%ids.length)+')" style="'+sb+'">‹ السابقة</button><button onclick="matPh('+((i+1)%ids.length)+')" style="'+sb+'">التالية ›</button>':'')+'<a href="'+fileUrl(ids[i])+'" target="_blank" style="'+sb+';display:inline-flex;align-items:center;text-decoration:none">تكبير ↗</a></span></div>';
+  } else h+='<div style="font-size:12px;color:#888;margin:6px 0 10px">لا توجد صورة أمر تشغيل على الطلب</div>';
+  h+='<div style="font-size:13px;color:#333;margin:0 0 4px">اكتب المطلوب تجهيزه'+(F.fromWo?' <span style="font-size:11px;color:#6B5A2A;background:#FBF6E9;border-radius:6px;padding:1px 6px">متعبّي من أمر التشغيل · عدّل براحتك</span>':'')+'</div>';
+  h+='<button onclick="matQuickForm()" style="'+sb+';width:100%;height:40px;margin:0 0 8px;background:#B59433;color:#fff;border-color:#B59433">⚡ إرسال سريع: جهّز حسب أمر التشغيل'+(F.voice?' + الفويس':'')+'</button>';
+  h+='<textarea id="mat_txt" rows="6" placeholder="مثال: جهّز 14 درجة كريمو وايت 160×33 + 4 ألواح كريمو 2 سم" style="width:100%;min-height:120px;border:1px solid #D9CFB4;border-radius:10px;padding:10px;font-size:16px;line-height:1.6;font-family:inherit;resize:vertical">'+esc(F.text)+'</textarea>';
+  if(F.voice) h+='<div style="display:flex;align-items:center;gap:8px;margin:8px 0;background:#F1F7F3;border-radius:10px;padding:6px 8px"><span style="font-size:13px;color:#065A36;white-space:nowrap">🎤 فويس'+(F.voice.dur?' '+Math.floor(F.voice.dur/60)+':'+String(Math.round(F.voice.dur)%60).padStart(2,'0'):'')+'</span><audio controls src="'+matVUrl(F.voice)+'" style="flex:1;height:34px;min-width:0"></audio><button onclick="matVDel()" aria-label="حذف الفويس" style="'+sb+';background:#fff;color:#999">✕</button></div>';
+  else h+='<button onclick="matRec()" style="'+sb+';width:100%;margin:8px 0;height:40px">🎤 سجّل فويس لمحمد ماهر</button>';
+  h+='<div style="font-size:12px;color:#555;margin:6px 0 4px">المواد مطلوبة إمتى؟</div><div style="display:flex;gap:5px">'+Object.keys(MAT_NEED).map(k=>'<button onclick="matNeed(\''+k+'\')" style="'+sb+';flex:1;padding:0 4px;'+(k===F.need?'background:#065A36;color:#fff;border-color:#065A36':'')+'">'+MAT_NEED[k]+'</button>').join('')+'</div>';
+  h+='<div style="font-size:11px;color:#777;margin:8px 0 6px">إشعار لـ: محمد ماهر · أكرم العزوني · محمد ناصر · والمندوب'+(MAT_ALL?'':' — <span style="color:#8E2B20">وضع التجربة: الإشعارات ليك إنت بس</span>')+'</div>';
+  h+='<button class="btn g" id="mat_send" onclick="matSend()">إرسال الطلب للمستودع</button><button class="btn ghost" onclick="openOrder('+F.row+')">رجوع</button>';
   openSheet(h);
 }
-function matPh(i){ matRead(); MATF.ph=(MATF.ph===i?null:i); matDraw(); }
-function matStep(i,d){ matRead(); MATF.items[i].q=Math.max(0,(Number(MATF.items[i].q)||0)+d); matDraw(); }
-function matAdd(){ matRead(); MATF.items.push({n:'',s:'',q:1,u:'لوح'}); matDraw(); }
-function matDel(i){ matRead(); MATF.items.splice(i,1); if(!MATF.items.length) MATF.items.push({n:'',s:'',q:1,u:'لوح'}); matDraw(); }
+function matPh(i){ matRead(); MATF.ph=i; matDraw(); }
+function matQuickForm(){ MATF.text=MAT_QT; const t=$('mat_txt'); if(t) t.value=MAT_QT; matSend(true); }
 function matNeed(k){ matRead(); MATF.need=k; matDraw(); }
+function matVDel(){ matRead(); MATF.voice=null; matDraw(); }
+function matRec(){ matRead(); window.MATREC=true; try{ window.top.postMessage({ma:'rec',to:'محمد ماهر',max:120},'*'); }catch(e){ window.MATREC=false; toast('التسجيل مش متاح هنا',true); } }
+(function(){ try{ const _p=pmRecDone; pmRecDone=function(d){ if(window.MATREC){ window.MATREC=false; if(MATF&&d&&d.b64){ MATF.voice={b64:d.b64,mime:d.mime||'',dur:d.dur||0}; matDraw(); } return; } return _p(d); }; }catch(e){} })();
 function matNow(){ const n=new Date(); return D.today+'T'+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); }
-function matSend(){
-  matRead(); const F=MATF; const items=F.items.filter(x=>String(x.n).trim()&&Number(x.q)>0).map(x=>({n:String(x.n).trim(),s:String(x.s||'').trim(),q:Number(x.q),u:String(x.u||'').trim()}));
-  if(!items.length) return toast('اكتب صنف واحد على الأقل بعدد',true);
+async function matSend(qk){
+  if(!qk) matRead(); const F=MATF; const text=String(F.text||'').trim();
+  if(!text&&!F.voice) return toast('اكتب المطلوب أو سجّل فويس',true);
   if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true);
-  const data={items,need:F.need,note:String(F.note||'').trim()}, me=D.user.name, at=matNow();
-  quick('appMat',[F.row,'req',data],[F.row],o=>{ const old=o.mat||{}; o.mat=Object.assign({},old,data,{st:'req',by:old.by||me,at:old.at||at}); },'اتبعت طلب المواد للمستودع');
+  let voice=F.voice&&F.voice.id?F.voice.id:'', vdur=F.voice?Math.round(F.voice.dur||0):0;
+  if(F.voice&&F.voice.b64){ const b=$('mat_send'); if(b){ b.disabled=true; b.textContent='جاري رفع الفويس…'; }
+    try{ const r=await call('appStageLoadFile',BOOT.k,F.row,'data:'+(F.voice.mime||'audio/mp4')+';base64,'+F.voice.b64); voice=(r&&r.id)||''; }
+    catch(e){ if(b){ b.disabled=false; b.textContent='إرسال الطلب للمستودع'; } return toast('الفويس ما اترفعش: '+errMsg(e),true); } }
+  const data={text,voice,vdur,need:F.need}, me=D.user.name, at=matNow();
+  quick('appMat',[F.row,'req',data],[F.row],o=>{ const old=o.mat||{}; o.mat=Object.assign({},old,data,{st:'req',items:[],by:old.by||me,at:old.at||at}); },'اتبعت طلب المواد للمستودع');
 }
 function matAct(row,act){
   if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true);
@@ -4462,8 +4472,9 @@ function matTile(){ if(!matOn()) return ''; const L=matList(); const on=(typeof 
 function matLdList(){ const L=matList(); if(!L.length) return '<div class="empty"><div class="ic">📦</div>لا توجد طلبات تجهيز حاليًا</div>';
   return '<div class="sb">'+L.map(o=>{ const m=o.mat; const b=[];
     if(m.st==='req') b.push('<button class="ok" onclick="event.stopPropagation();matAct('+o.row+',\'start\')">▶ بدأ التجهيز</button>');
+    if((o.photos||[]).length) b.unshift('<button class="gh" onclick="event.stopPropagation();viewPhotos('+o.row+',0)">📄 أمر التشغيل</button>');
     b.push('<button class="ok" onclick="event.stopPropagation();matAct('+o.row+',\'done\')">✓ دخلت المصنع</button>');
-    return card(o,'<div class="sub" style="margin-top:6px">'+(m.items||[]).map(x=>esc(x.n)+' '+esc(String(x.q))+' '+esc(x.u||'')).join(' · ')+'<br>مطلوب: '+(MAT_NEED[m.need]||'')+' · طلبه '+esc(m.by||'')+' '+matTime(m.at)+'</div><div class="qb">'+b.join('')+'</div>'); }).join('')+'</div>'; }
+    return card(o,'<div class="sub" style="margin-top:6px;white-space:pre-line">'+esc(m.text||(m.items||[]).map(x=>x.n+' '+x.q+' '+(x.u||'')).join(' · ')).slice(0,220)+(m.voice?'\n🎤 فيه فويس — افتح الطلب واسمعه':'')+'\nمطلوب: '+(MAT_NEED[m.need]||'')+' · طلبه '+esc(m.by||'')+' '+matTime(m.at)+'</div><div class="qb">'+b.join('')+'</div>'); }).join('')+'</div>'; }
 /* تنبيه بسيط قبل «بدأ التصنيع» لو المواد لسه ما دخلتش (من غير قفل) */
 function matStartGuard(rows,go){
   if(!matOn()) return go();
