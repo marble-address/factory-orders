@@ -1882,8 +1882,8 @@ function openOrder(row){
   if (o.artDetails) h+='<div class="sub">الأعمال الفنية: '+esc(o.artDetails)+'</div>';
   if (o.notes) h+='<div class="sub">📝 '+esc(o.notes)+'</div>';
   if (o.whLoaded) h+='<div class="sub">🚚 تم التحميل '+dm(o.loadDate)+(ldTime(o)?' · الساعة '+ldTime(o):'')+(o.driver?' · '+esc(o.driver):'')+(o.loadNotes?' · '+esc(o.loadNotes):'')+'</div>';
-  h+=ldBlock(o);
-  h+=matBlock(o,row); // mat1
+  h+=cpLd(o);
+  h+=cpMat(o,row); // mat1 + cp2
   if (o.whLoaded && !o.cancelled && canConfirmLoad()) h+='<button class="btn red" onclick="openUndoLoad('+row+')">↩ إرجاع لأرض المستودع</button>'; // ul1 (13 ديسمبر): تراجع عن «تم التحميل»
   if (o.cancelled) h+='<div class="cxbox"><b>❌ هذا الطلب ملغي</b><br>ألغاه: '+esc(o.cancelled.by)+' · '+esc(o.cancelled.when)+'<br>السبب: '+esc(o.cancelled.reason)+'</div>';
   const readOnlyWarehouse = S.tab === 'wh' && !canConfirmLoad();
@@ -4520,6 +4520,10 @@ function matWhBlock(){ if(!matOn()) return ''; const L=matList(); if(!L.length&&
 function cpOn(){ return matOn(); }
 try{ document.head.insertAdjacentHTML('beforeend','<style>details.cp>summary::-webkit-details-marker{display:none}details.cp>summary::marker{content:""}details.cp[open] .cpa{transform:rotate(180deg)}</style>'); }catch(e){}
 function cpO(title,sum,open){ if(!cpOn()) return ''; return '<details class="cp"'+(open?' open':'')+' style="border:1px solid #E7DFC8;border-radius:12px;padding:0 12px;margin:8px 0;background:#FFFDF8"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;font-size:14px;color:#1A1A1A"><span>'+title+'</span><span style="font-size:12px;display:flex;align-items:center;gap:6px">'+sum+' <span class="cpa" style="color:#999;display:inline-block;transition:transform .15s">▾</span></span></summary><div style="padding:0 0 10px">'; }
+function cpStrip(x){ const i=x.indexOf('</div>'); return i>=0&&x.indexOf('<hr class="s">')===0?x.slice(i+6):x; }
+/* cp2: مواد الطلب بتتقفل لما تدخل المصنع، والجرد والتحميل بيتقفل بعد التحميل */
+function cpMat(o,row){ const x=matBlock(o,row); if(!x||!cpOn()||!(o.mat&&o.mat.st==='done')) return x; return '<hr class="s">'+cpO('📦 مواد الطلب','<span style="color:#065A36">✓ دخلت المصنع '+matTime(o.mat.dAt)+'</span>',false)+cpStrip(x)+cpC(); }
+function cpLd(o){ const x=ldBlock(o); if(!x||!cpOn()||!o.whLoaded) return x; return '<hr class="s">'+cpO('🚚 الجرد والتحميل','<span style="color:#065A36">✓ تم التحميل '+dm(o.loadDate)+'</span>',false)+cpStrip(x)+cpC(); }
 function cpC(){ return cpOn()?'</div></details>':''; }
 function cpHasQ(o){ return productionFields.some(([k])=>Number(o[k]||0)>0); }
 function cpQty(o){ return cpHasQ(o)?'<span style="color:#065A36">✓ تم إدخال الكميات</span>':'<span style="color:#A93226">لسه ما اتدخلتش</span>'; }
