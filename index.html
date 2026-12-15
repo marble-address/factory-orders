@@ -4330,7 +4330,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
     if(hasIt||onN!==null){ h+='<div class="sec">أدوات</div>';
       if(hasIt) h+='<button class="row" onclick="npGo(\'it\')"><div class="ic">🔍</div><div class="tx">أكواد وأسعار الأصناف في أودو<small>ابحث بالاسم أو الكود</small></div></button>';
       if(onN!==null) h+='<button class="row" onclick="npGo(\'onl\')"><div class="ic">👥</div><div class="tx">مين أونلاين ('+onN+')<small>المتصلين دلوقتي وآخر ظهور</small></div></button>'; }
-    h+=(cpOn()&&on)?'<details class="cp"><summary class="sec" style="cursor:pointer">الإشعارات · <span style="color:#065A36">✓ مفعّلة</span> ▾</summary>':'<div class="sec">الإشعارات</div>';
+    h+=(cpOn()&&on)?'<details class="cp"><summary class="sec" style="cursor:pointer">الإشعارات · <span style="color:#065A36">✓ مفعّلة</span> '+CP_AR+'</summary>':'<div class="sec">الإشعارات</div>';
     if(on) h+='<div class="st ok"><i></i><div class="tx">الإشعارات مفعّلة على هذا الجهاز<small>بتوصلك على شاشة القفل حتى والتطبيق مقفول</small></div></div><button class="btn gh" onclick="npTest()">🔔 إرسال إشعار تجربة</button>';
     else {
       h+='<div class="st no"><i></i><div class="tx">الإشعارات غير مفعّلة على هذا الجهاز<small>الإشعارات بتوصلك داخل الجرس فقط</small></div></div>';
@@ -4340,7 +4340,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
     }
     if(cpOn()&&on) h+='</details>';
     const t=(k)=>'<button class="tg'+(PF[k]?'':' off')+'" onclick="npToggle(\''+k+'\')" aria-pressed="'+(PF[k]?'true':'false')+'"'+(PFok?'':' disabled')+'></button>';
-    h+=(cpOn()?'<details class="cp"><summary class="sec" style="cursor:pointer">أنواع الإشعارات ▾</summary>':'<div class="sec">أنواع الإشعارات</div>')+
+    h+=(cpOn()?'<details class="cp"><summary class="sec" style="cursor:pointer">أنواع الإشعارات '+CP_AR+'</summary>':'<div class="sec">أنواع الإشعارات</div>')+
       '<div class="row"><div class="ic">📦</div><div class="tx">تحديثات طلباتي <span class="lock">أساسي</span><small>الموعد · بدء وتم التصنيع · التحميل</small></div><span class="tg lk" aria-label="دايمًا شغالة"></span></div>'+
       '<div class="row"><div class="ic">💬</div><div class="tx">رسائل وفويس الطلبات<small>من المصنع والمستودع والإدارة</small></div>'+t('msg')+'</div>'+
       '<div class="row"><div class="ic">📢</div><div class="tx">الإشعارات العامة<small>إعلانات وتحديثات التطبيق</small></div>'+t('gen')+'</div>'+
@@ -4520,7 +4520,8 @@ function matWhBlock(){ if(!matOn()) return ''; const L=matList(); if(!L.length&&
 /* cp1 (15 ديسمبر): صفحة الطلب مختصرة — موعد الإنجاز والكميات والأعمال الفنية والسجل في أقسام بتتفتح بسهم. شاشة المدير بس */
 function cpOn(){ return matOn(); }
 try{ document.head.insertAdjacentHTML('beforeend','<style>details.cp>summary::-webkit-details-marker{display:none}details.cp>summary::marker{content:""}details.cp[open] .cpa{transform:rotate(180deg)}</style>'); }catch(e){}
-function cpO(title,sum,open){ if(!cpOn()) return ''; return '<details class="cp"'+(open?' open':'')+' style="border:1px solid #E7DFC8;border-radius:12px;padding:0 12px;margin:8px 0;background:#FFFDF8"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;font-size:14px;color:#1A1A1A"><span>'+title+'</span><span style="font-size:12px;display:flex;align-items:center;gap:6px">'+sum+' <span class="cpa" style="color:#999;display:inline-block;transition:transform .15s">▾</span></span></summary><div style="padding:0 0 10px">'; }
+const CP_AR='<span class="cpa" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:#EFE8D3;color:#5A4A1A;transition:transform .15s;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+function cpO(title,sum,open){ if(!cpOn()) return ''; return '<details class="cp"'+(open?' open':'')+' style="border:1px solid #E7DFC8;border-radius:12px;padding:0 12px;margin:8px 0;background:#FFFDF8"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;font-size:14px;color:#1A1A1A"><span>'+title+'</span><span style="font-size:12px;display:flex;align-items:center;gap:6px">'+sum+' '+CP_AR+'</span></summary><div style="padding:0 0 10px">'; }
 function cpStrip(x){ const i=x.indexOf('</div>'); return i>=0&&x.indexOf('<hr class="s">')===0?x.slice(i+6):x; }
 /* cp2: مواد الطلب بتتقفل لما تدخل المصنع، والجرد والتحميل بيتقفل بعد التحميل */
 function cpMat(o,row){ const x=matBlock(o,row); if(!x||!cpOn()||!(o.mat&&o.mat.st==='done')) return x; return '<hr class="s">'+cpO('📦 مواد الطلب','<span style="color:#065A36">✓ دخلت المصنع '+matTime(o.mat.dAt)+'</span>',false)+cpStrip(x)+cpC(); }
@@ -4530,18 +4531,18 @@ function cpHasQ(o){ return productionFields.some(([k])=>Number(o[k]||0)>0); }
 function cpQty(o){ return cpHasQ(o)?'<span style="color:#065A36">✓ تم إدخال الكميات</span>':'<span style="color:#A93226">لسه ما اتدخلتش</span>'; }
 
 /* cp3 (15 ديسمبر): رسائل الطلب مقفولة بعدد الرسائل، مجموعات الأيام البعيدة واللي اتحمّلت مقفولة، كروت أخف، قائمة ☰ مختصرة — شاشة المدير بس */
-function cpPmWrap(x){ if(!cpOn()) return x; return '<details class="cp" id="pmDet" style="border:1px solid #E7DFC8;border-radius:12px;padding:0 12px;margin:8px 0;background:#FFFDF8"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:46px;font-size:14px"><span>💬 رسائل الطلب</span><span id="pmSum" style="font-size:12px;color:#777">… ▾</span></summary>'+x+'</details>'; }
+function cpPmWrap(x){ if(!cpOn()) return x; return '<details class="cp" id="pmDet" style="border:1px solid #E7DFC8;border-radius:12px;padding:0 12px;margin:8px 0;background:#FFFDF8"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:46px;font-size:14px"><span>💬 رسائل الطلب</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;color:#777"><span id="pmSum">…</span>'+CP_AR+'</span></summary>'+x+'</details>'; }
 function cpPmSum(r){ const e=document.getElementById('pmSum'), d=document.getElementById('pmDet'); if(!e||!r) return; const L=r.list||[], rc=L.filter(m=>m.to===r.me&&Date.now()-m.t<864e5).length;
-  e.innerHTML=(L.length?L.length+' رسالة':'لا توجد رسائل')+(rc?' · <span style="color:#C0352B">'+rc+' ليك النهارده</span>':'')+' ▾'; if(rc&&d) d.open=true; }
+  e.innerHTML=(L.length?L.length+' رسالة':'لا توجد رسائل')+(rc?' · <span style="color:#C0352B">'+rc+' ليك النهارده</span>':''); if(rc&&d) d.open=true; }
 let CPG={};
 function cpGroups(){ if(!cpOn()) return; const t=D.today, tm=addDays(t,1);
   document.querySelectorAll('.fw-grp').forEach(g=>{ const hd=g.firstElementChild; if(!hd||g.dataset.cp) return; g.dataset.cp='1';
     const tx=hd.textContent.trim(), key=g.id||tx.slice(0,40); let def=false; const m=/^fwg_(\d{4}-\d{2}-\d{2})$/.exec(g.id||'');
     if(m&&m[1]>tm) def=true; if(/^اتحمّل/.test(tx)&&!/اليوم|النهارده/.test(tx)) def=true;
     g.classList.toggle('cpx',key in CPG?CPG[key]:def); hd.style.cursor='pointer';
-    const ar=document.createElement('span'); ar.className='cpar'; ar.textContent='▾'; hd.appendChild(ar);
+    hd.insertAdjacentHTML('beforeend',CP_AR.replace('class="cpa"','class="cpa cpar"'));
     hd.addEventListener('click',e=>{ if(e.target.closest('button')) return; const v=!g.classList.contains('cpx'); g.classList.toggle('cpx',v); CPG[key]=v; }); }); }
-try{ document.head.insertAdjacentHTML('beforeend','<style>.fw-grp.cpx .fw-tl,.fw-grp.cpx .fw-bulk,.fw-grp.cpx .fw-off{display:none}.fw-grp .cpar{margin-inline-start:6px;color:#999;font-size:12px;display:inline-block;transition:transform .15s}.fw-grp:not(.cpx) .cpar{transform:rotate(180deg)}.cpm .fw-oc .wid,.cpm .oc .wid{display:none}.cpm .fw-oc .fw-qb .start~.lt,.cpm .fw-oc .fw-qb .ok~.lt{display:none}</style>'); }catch(e){}
+try{ document.head.insertAdjacentHTML('beforeend','<style>.fw-grp.cpx .fw-tl,.fw-grp.cpx .fw-bulk,.fw-grp.cpx .fw-off{display:none}.fw-grp .cpar{margin-inline-start:6px}.fw-grp:not(.cpx) .cpar{transform:rotate(180deg)}.cpm .fw-oc .wid,.cpm .oc .wid{display:none}.cpm .fw-oc .fw-qb .start~.lt,.cpm .fw-oc .fw-qb .ok~.lt{display:none}</style>'); }catch(e){}
 (function(){ try{ const _r=render; render=function(){ const x=_r.apply(this,arguments); try{ document.body.classList.toggle('cpm',cpOn()); setTimeout(cpGroups,0); }catch(e){} return x; }; }catch(e){}
   try{ const _j=fwJump; fwJump=function(d){ CPG['fwg_'+d]=false; return _j.apply(this,arguments); }; }catch(e){} })();
 </script>
