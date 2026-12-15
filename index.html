@@ -4307,7 +4307,9 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
   const dr=document.createElement('div'); dr.id='npDr'; dr.setAttribute('role','dialog'); dr.setAttribute('aria-label','قائمة الضبط');
   document.body.appendChild(ov); document.body.appendChild(dr);
   let PF={msg:true,gen:true}, PFok=false, PFbusy=false;
-  function allowed(){ try{ return !!(D&&D.user&&D.user.role!=='tv'&&!D.as); }catch(e){ return false; } } /* np4: القائمة لكل الفريق */
+  function allowed(){ try{ return !!(D&&D.user&&D.user.role!=='tv'); }catch(e){ return false; } } /* np4: القائمة لكل الفريق · pv1: وبتظهر في «جرّب كـ» كمان */
+  function pv(){ try{ return String(BOOT.k||'').includes('~')||!!(D&&D.as); }catch(e){ return false; } }
+  function pvNo(){ toast('ده عرض لشاشة '+((D&&D.user&&D.user.name)||'الموظف')+' بس — الإعدادات بتتغير من موبايله هو'); }
   function prefsCall(args){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('مفيش اتصال')); return fetch(c.url+'/rest/v1/rpc/factory_notif_prefs',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_code:BASEK},args||{}))}).then(r=>r.ok?r.json():Promise.reject(new Error('تعذر الحفظ'))); }
   function ensureBtn(){
     let b=document.getElementById('npB'); const bell=document.getElementById('bellB');
@@ -4324,6 +4326,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
     const u=D.user, st=devState(), on=st==='on';
     const role=u.name==='محمد شعبان'?'مشرف المصنع':((typeof ROLE_LABEL!=='undefined'&&ROLE_LABEL[u.role])||u.role), dep=u.dept?(' · '+u.dept):'';
     let h='<div class="dh"><div class="av">'+esc((u.name||'؟').charAt(0))+'</div><div><div class="nm">'+esc(u.name)+'</div><div class="rl">'+esc(role+dep)+'</div></div><button class="x" onclick="npClose()" aria-label="إغلاق">✕</button></div>';
+    if(pv()) h+='<div class="hint" style="margin-top:12px">👁️ ده شكل القائمة عند '+esc(u.name)+'. حالة الإشعارات اللي تحت خاصة بجهازك إنت، والإعدادات بتتغير من موبايله هو.</div>';
     /* np2: البحث و«مين أونلاين» دخلوا القائمة علشان الهيدر يفضى */
     const itB=document.getElementById('itB'), hasIt=!!(itB&&itB.style.display!=='none'&&typeof openItems==='function');
     let onN=null; try{ if(typeof onlList==='function'&&onlList()) onN=onlineSplit().on.length; }catch(e){}
@@ -4349,15 +4352,15 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
       '<div class="ft"><span>تطبيق المصنع · عنوان الرخام</span><span>نسخة np4</span></div>';
     dr.innerHTML=h;
   }
-  window.npOpen=function(){ if(!allowed()) return; draw(); ov.classList.add('on'); dr.classList.add('on');
+  window.npOpen=function(){ if(!allowed()) return; if(pv()){ PF={msg:true,gen:true}; PFok=true; draw(); ov.classList.add('on'); dr.classList.add('on'); return; } draw(); ov.classList.add('on'); dr.classList.add('on');
     prefsCall().then(r=>{ PF={msg:r.msg!==false,gen:r.gen!==false}; PFok=true; if(dr.classList.contains('on')) draw(); }).catch(e=>toast(errMsg(e),true)); };
   window.npGo=function(w){ npClose(); setTimeout(()=>{ try{ if(w==='it') openItems(); else if(w==='onl') showOnline(); }catch(e){ toast(errMsg(e),true); } },230); };
   window.npClose=function(){ ov.classList.remove('on'); dr.classList.remove('on'); };
-  window.npToggle=function(k){ if(!PFok||PFbusy) return; const v=!PF[k]; PF[k]=v; PFbusy=true; draw();
+  window.npToggle=function(k){ if(pv()) return pvNo(); if(!PFok||PFbusy) return; const v=!PF[k]; PF[k]=v; PFbusy=true; draw();
     prefsCall(k==='msg'?{p_msg:v}:{p_gen:v}).then(r=>{ PF={msg:r.msg!==false,gen:r.gen!==false}; toast(v?'اتفعّلت ✓':'اتقفلت على الشاشة — هتفضل توصلك في الجرس'); })
       .catch(e=>{ PF[k]=!v; toast(errMsg(e),true); }).finally(()=>{ PFbusy=false; if(dr.classList.contains('on')) draw(); }); };
-  window.npTest=function(){ try{ pnTest(); }catch(e){ toast(errMsg(e),true); } };
-  window.npEnable=function(){ const P=window.MA_PUSH; if(!P) return; P.on().then(()=>{ draw(); }).catch(e=>toast(errMsg(e),true)); };
+  window.npTest=function(){ if(pv()) return pvNo(); try{ pnTest(); }catch(e){ toast(errMsg(e),true); } };
+  window.npEnable=function(){ if(pv()) return pvNo(); const P=window.MA_PUSH; if(!P) return; P.on().then(()=>{ draw(); }).catch(e=>toast(errMsg(e),true)); };
   window.npReload=function(){ toast('بيحدّث…'); const go=()=>location.reload();
     try{ if(window.caches) caches.keys().then(ks=>Promise.all(ks.filter(k=>!/media/i.test(k)).map(k=>caches.delete(k)))).then(go,go); else go(); }catch(e){ go(); } };
   const _r=render; render=function(){ _r.apply(this,arguments); try{ ensureBtn(); }catch(e){} };
@@ -4367,7 +4370,7 @@ var lv0=window.ldView; window.ldView=function(){ return lv0().replace('autocompl
 <script>
 /* ===== mat1 (15 ديسمبر): طلب تجهيز مواد الطلب — المصنع يطلب، ماهر يجهّز، الكل يتابع. MAT_ALL=false = على شاشة المدير و«جرّب كـ» بس ===== */
 const MAT_ALL=false;
-function matOn(){ try{ return MAT_ALL || role()==='admin' || String(BOOT.k||'').includes('~') || !!(D&&D.as); }catch(e){ return false; } }
+function matOn(){ try{ return MAT_ALL || (role()==='admin' && !matPrev()); }catch(e){ return false; } } /* pv1: «جرّب كـ» بيعرض شاشة الموظف زي ما هي عنده بالظبط */
 function matPrev(){ try{ return String(BOOT.k||'').includes('~') || !!(D&&D.as); }catch(e){ return false; } }
 const MAT_NEED={now:'حالًا','2h':'خلال ساعتين',tom:'غدًا أول الدوام'};
 const MAT_ST={req:['بانتظار التجهيز','#FFF4DB','#6B4A00'],prep:['جاري التجهيز','#E4EEFA','#1E4E8C'],done:['دخلت المصنع','#DCEBE2','#065A36']};
