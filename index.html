@@ -86,6 +86,10 @@ body.admin-view .top img{height:32px}
 @media (max-width:420px){body.admin-view .top img{height:28px}}
 .top:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold))}
 @keyframes pulse{50%{transform:scale(1.6);opacity:.5}}
+/* sbx1: شيل ضبابية iOS 26 فوق الهيدر (تجربة المدير) */
+#sbx1{display:none}
+body.sbx1 #sbx1{display:block;position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:9;background-color:#04432B;background-image:linear-gradient(90deg,#03311F,#065A36);pointer-events:none}
+body.sbx1 .top{background-color:#04432B}
 #bar{position:fixed;top:0;left:0;right:0;height:3px;z-index:40;background:linear-gradient(90deg,transparent,var(--gold2),transparent);background-size:50% 100%;animation:slide 1s linear infinite;display:none}
 @keyframes slide{from{background-position:-50% 0}to{background-position:150% 0}}
 #asbar:empty{display:none}
@@ -1016,7 +1020,7 @@ function setAs(n){ lastSig=''; try { document.activeElement.blur(); } catch(e){}
 /* ---------- الرسم ---------- */
 function render(){
   setTimeout(()=>{ if (typeof fixX==='function') fixX(); }, 0);
-  document.body.classList.toggle('admin-view', role()==='admin'); try{ if(window.uxOn) uxOn(true); }catch(e){}
+  document.body.classList.toggle('admin-view', role()==='admin'); try{ /* sbx1 (15 ديسمبر): شريط ثابت فوق بلون الهيدر عشان iOS 26 ما يعملش ضبابية على الجرس والشريط الأصفر — تجربة على شاشة المدير */ const on=(role()==='admin'||String(BOOT&&BOOT.k||'').includes('~')); document.body.classList.toggle('sbx1',on); if(on&&!document.getElementById('sbx1')){ const d=document.createElement('div'); d.id='sbx1'; d.setAttribute('aria-hidden','true'); document.body.appendChild(d); } }catch(e){} try{ if(window.uxOn) uxOn(true); }catch(e){}
   document.body.classList.toggle('tvm', S.tab==='tv'); setTimeout(maybeWelcome, 600);
   const headerRole = D.user.name === 'أحمد كامل' ? 'مدير' : D.user.name === 'محمد شعبان' ? 'مشرف المصنع' : (D.user.lead ? 'مدير '+(D.user.dept||'القسم') : ROLE_LABEL[role()]);
   $('who').textContent = D.user.name + ' · ' + headerRole; drawOnline();
