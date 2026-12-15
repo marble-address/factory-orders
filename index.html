@@ -4384,12 +4384,13 @@ function matTimeline(o){ const m=o.mat||{}; const st=m.st==='done'?3:m.st==='pre
       '<div style="padding-bottom:6px"><div style="font-size:13px;color:'+(ok?'#1A1A1A':'#888')+'">'+x[0]+'</div><div style="font-size:11px;color:#666">'+(ok?esc([x[1],matTime(x[2]),x[4]].filter(Boolean).join(' · ')):'لسه')+'</div></div></div>'; }).join('')+'</div>'; }
 function matItemsHtml(o){ const m=o.mat||{}; let x0='';
   if(m.text) x0+='<div style="white-space:pre-line;font-size:14px;line-height:1.7;background:#FBF6E9;border-radius:10px;padding:8px 10px;margin:6px 0">'+esc(m.text)+'</div>';
+  if(m.voiceUp&&!m.voice) x0+='<div style="font-size:12px;color:#065A36;margin:6px 0">🎤 الفويس بيترفع…</div>';
   if(m.voice) x0+='<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><span style="font-size:13px;color:#065A36;white-space:nowrap">🎤 فويس</span><audio controls preload="none" src="'+matVUrl(m.voice)+'" style="flex:1;height:34px;min-width:0"></audio></div>';
   const it=m.items||[]; if(!it.length) return x0; return x0+
   '<div style="display:flex;flex-direction:column;gap:5px;margin:6px 0">'+it.map(x=>'<div style="display:flex;gap:8px;align-items:center;border:1px solid #EFE8D6;border-radius:10px;padding:7px 10px"><div style="flex:1"><div style="font-size:13px">'+esc(x.n)+'</div>'+(x.s?'<div style="font-size:11px;color:#666">'+esc(x.s)+'</div>':'')+'</div><div style="color:#065A36;font-size:14px;white-space:nowrap">'+esc(String(x.q))+' '+esc(x.u||'')+'</div></div>').join('')+'</div>'; }
 function matBlock(o,row){
   if(!matOn()||o.cancelled) return '';
-  const m=o.mat||{}; let h='<hr class="s"><div class="ttl" style="display:flex;align-items:center;justify-content:space-between">📦 مواد الطلب '+matPill(o)+'</div>';
+  const m=o.mat||{}; if(!m.st&&matCanReq()) matPre(o); let h='<hr class="s"><div class="ttl" style="display:flex;align-items:center;justify-content:space-between">📦 مواد الطلب '+matPill(o)+'</div>';
   if(m.st){ h+=matTimeline(o)+matItemsHtml(o);
     if(m.note) h+='<div class="sub">ملاحظة المصنع: '+esc(m.note)+'</div>';
     if(m.short) h+='<div style="background:#FDECEA;color:#8E2B20;border-radius:8px;padding:8px 10px;font-size:12px;margin:6px 0">صنف ناقص: '+esc(m.short.note||'')+' · '+esc(m.short.by||'')+' '+matTime(m.short.at)+'</div>'; }
@@ -4412,6 +4413,8 @@ function matOpenReq(row){
   MATF={row,text:t,need:m.need||'now',note:'',voice:m.voice?{id:m.voice,dur:m.vdur||0}:null,ph:0,fromWo:false};
   matDraw();
 }
+function matImg(id){ const x=String(id||''); if(x.indexOf('sb:')===0&&/\.(jpe?g|png|webp)$/i.test(x)&&window.SBF) return window.SBF.replace('/object/public/','/render/image/public/')+x.slice(3)+'?width=1100&resize=contain&quality=70'; return bigUrl(id); }
+function matPre(o){ try{ const id=(o.photos||[]).find(x=>!isLocalPh(x)); if(id&&!matPre[id]){ matPre[id]=1; const im=new Image(); im.decoding='async'; im.src=matImg(id); } }catch(e){} }
 function matRead(){ if(!MATF) return; const t=$('mat_txt'); if(t) MATF.text=t.value; }
 function matVUrl(v){ if(!v) return ''; if(v.b64) return 'data:'+(v.mime||'audio/mp4')+';base64,'+v.b64; return String(v.id||v).indexOf('sb:')===0?window.SBF+String(v.id||v).slice(3):''; }
 function matDraw(){
@@ -4419,7 +4422,7 @@ function matDraw(){
   const sb='height:34px;min-width:34px;border:1px solid #D9CFB4;border-radius:9px;background:#F6F1E4;color:#5A4A1A;font-size:14px;padding:0 10px;font-family:inherit';
   let h='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px"><h3 style="margin:0;font-size:17px">📦 طلب تجهيز المواد</h3><span style="font-size:12px;color:#777">'+esc(o.client)+' · '+esc(o.so||o.wid)+'</span></div>';
   if(ids.length){ const i=Math.min(F.ph||0,ids.length-1);
-    h+='<div style="position:sticky;top:0;z-index:3;background:#fff;padding:2px 0 4px;margin:0 -2px"><div style="border:1px solid #D9CFB4;border-radius:12px;overflow:auto;max-height:'+(F.big?'60vh':'34vh')+';background:#F7F5EF;-webkit-overflow-scrolling:touch"><img src="'+bigUrl(ids[i])+'" onerror="this.onerror=null;this.src=\''+thumbUrl(ids[i],1600)+'\'" style="width:100%;display:block" alt="أمر التشغيل"></div>';
+    h+='<div style="position:sticky;top:0;z-index:3;background:#fff;padding:2px 0 4px"><img src="'+matImg(ids[i])+'" onerror="this.onerror=null;this.src=\''+bigUrl(ids[i])+'\'" onclick="matBig()" decoding="async" style="width:100%;height:'+(F.big?'62vh':'34vh')+';object-fit:contain;background:#F7F5EF;border:1px solid #D9CFB4;border-radius:12px;display:block" alt="أمر التشغيل">';
     h+='<div style="display:flex;gap:6px;align-items:center;justify-content:space-between;margin:6px 0 2px"><span style="font-size:12px;color:#555">📄 أمر التشغيل'+(ids.length>1?' · صفحة '+(i+1)+' من '+ids.length:'')+'</span><span style="display:flex;gap:6px">'+(ids.length>1?'<button onclick="matPh('+((i+ids.length-1)%ids.length)+')" style="'+sb+'">‹ السابقة</button><button onclick="matPh('+((i+1)%ids.length)+')" style="'+sb+'">التالية ›</button>':'')+'<button onclick="matBig()" style="'+sb+'">'+(F.big?'تصغير':'تكبير')+'</button><a href="'+fileUrl(ids[i])+'" target="_blank" style="'+sb+';display:inline-flex;align-items:center;text-decoration:none">↗</a></span></div></div>';
   } else h+='<div style="font-size:12px;color:#888;margin:6px 0 10px">لا توجد صورة أمر تشغيل على الطلب</div>';
   h+='<div style="font-size:13px;color:#333;margin:0 0 4px">ملاحظة أو مقاسات معينة <span style="font-size:11px;color:#888">(اختياري — لو فاضي هيتبعت: جهّز حسب أمر التشغيل)</span>'+(F.fromWo?' <span style="font-size:11px;color:#6B5A2A;background:#FBF6E9;border-radius:6px;padding:1px 6px">متعبّي من أمر التشغيل · عدّل براحتك</span>':'')+'</div>';
@@ -4464,10 +4467,15 @@ async function matSend(qk){
   if(!qk) matRead(); const F=MATF; const text=String(F.text||'').trim()||MAT_QT;
   if(matPrev()) return toast('معاينة بس – الدوسة دي مش بتتسجل',true);
   let voice=F.voice&&F.voice.id?F.voice.id:'', vdur=F.voice?Math.round(F.voice.dur||0):0;
-  if(F.voice&&F.voice.b64){ const b=$('mat_send'); if(b){ b.disabled=true; b.textContent='جاري رفع الفويس…'; }
-    try{ const r=await call('appStageLoadFile',BOOT.k,F.row,'data:'+(F.voice.mime||'audio/mp4')+';base64,'+F.voice.b64); voice=(r&&r.id)||''; }
-    catch(e){ if(b){ b.disabled=false; b.textContent='إرسال الطلب للمستودع'; } return toast('الفويس ما اترفعش: '+errMsg(e),true); } }
-  const data={text,voice,vdur,need:F.need}, me=D.user.name, at=matNow();
+  const me=D.user.name, at=matNow();
+  if(F.voice&&F.voice.b64){ const row=F.row, need=F.need, v=F.voice, o0=find(row);
+    if(o0){ o0.mat=Object.assign({},o0.mat||{},{st:'req',text,need,items:[],by:(o0.mat&&o0.mat.by)||me,at:(o0.mat&&o0.mat.at)||at,voiceUp:1}); try{ qStat(o0); regroup(); saveCacheSoon(); }catch(e){} }
+    closeSheet(); try{ render(); }catch(e){} toast('اتبعت للمستودع · الفويس بيترفع في الخلفية');
+    try{ const r=await call('appStageLoadFile',BOOT.k,row,'data:'+(v.mime||'audio/mp4')+';base64,'+v.b64); voice=(r&&r.id)||''; }
+    catch(e){ toast('الفويس ما اترفعش، اتبعت الطلب من غيره: '+errMsg(e),true); voice=''; vdur=0; }
+    const d2={text,voice,vdur,need}; return quick('appMat',[row,'req',d2],[row],o=>{ const old=o.mat||{}; o.mat=Object.assign({},old,d2,{st:'req',items:[],by:old.by||me,at:old.at||at}); delete o.mat.voiceUp; },null,{keep:true});
+  }
+  const data={text,voice,vdur,need:F.need};
   quick('appMat',[F.row,'req',data],[F.row],o=>{ const old=o.mat||{}; o.mat=Object.assign({},old,data,{st:'req',items:[],by:old.by||me,at:old.at||at}); },'اتبعت طلب المواد للمستودع');
 }
 function matAct(row,act){
