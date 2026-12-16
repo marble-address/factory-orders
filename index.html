@@ -4566,6 +4566,115 @@ function upOpen(){ openSheet('<h3 style="margin:0 0 4px;font-size:18px">🎬 إ�
   if(!done&&D&&D.user){ done=true; try{ if(MAT_ALL&&matOn()&&!matPrev()&&D&&D.user&&D.user.role!=='tv'&&localStorage.getItem('ma_up_seen')!==UP_V){ setTimeout(()=>{ fetch(UP_URL,{method:'HEAD',cache:'no-store'}).then(r=>{ if(!r.ok||document.body.classList.contains('open')) return; localStorage.setItem('ma_up_seen',UP_V); upOpen(); }).catch(()=>{}); },1500); } }catch(e){} }
   return x; }; }catch(e){} })();
 </script>
+<script>
+/* ===== pdf1 (16 ديسمبر): لصق/سحب أمر التشغيل (PDF أو صورة) + معاينة أول صفحة + استقبال ملف من زرار المشاركة.
+   PDF1_ALL=false = على شاشة المدير بس (من غير «جرّب كـ»). ===== */
+const PDF1_ALL=false;
+function pdf1On(){ try{ return PDF1_ALL || (role()==='admin' && !matPrev()); }catch(e){ return false; } }
+const PDF1_LIB='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', PDF1_WK='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+let pdf1LibP=null; const PDF1_TH=new Map();
+function pdf1Lib(){ if(!pdf1LibP) pdf1LibP=new Promise((res,rej)=>{ if(window.pdfjsLib) return res(window.pdfjsLib); const s=document.createElement('script'); s.src=PDF1_LIB; s.onload=()=>{ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDF1_WK; res(window.pdfjsLib); }catch(e){ rej(e); } }; s.onerror=()=>{ pdf1LibP=null; rej(new Error('pdf lib')); }; document.head.appendChild(s); }); return pdf1LibP; }
+function pdf1Bytes(d){ const b=atob(String(d).split(',')[1]||''); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+/* أول صفحة كصورة صغيرة + عدد الصفحات — مرة واحدة لكل ملف */
+function pdf1Thumb(d){
+  if(PDF1_TH.has(d)) return PDF1_TH.get(d);
+  const p=pdf1Lib().then(async lib=>{ const doc=await lib.getDocument({data:pdf1Bytes(d)}).promise; const pg=await doc.getPage(1); const v0=pg.getViewport({scale:1}); const v=pg.getViewport({scale:Math.min(2,220/Math.max(v0.width,v0.height))});
+    const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise; const r={img:c.toDataURL('image/jpeg',0.8),pages:doc.numPages}; try{ doc.destroy(); }catch(e){} return r; }).catch(()=>null);
+  PDF1_TH.set(d,p); return p;
+}
+function pdf1Paint(){ const el=$('n_ph'); if(!el||!pdf1On()) return;
+  [...el.querySelectorAll('.t')].forEach((t,i)=>{ const d=PH[i]; if(!d||!String(d).startsWith('data:application/pdf')) return;
+    pdf1Thumb(d).then(r=>{ if(!r||PH[i]!==d||!t.isConnected) return; const pd=t.querySelector('.pdft'); if(!pd) return;
+      pd.outerHTML='<img src="'+r.img+'" style="object-fit:cover;object-position:top"><span style="position:absolute;bottom:0;left:0;right:0;background:#C0352B;color:#fff;font-size:10.5px;text-align:center;font-weight:600;padding:1px 0">PDF</span><span style="position:absolute;top:4px;right:4px;background:#03311F;color:#fff;font-size:10px;border-radius:6px;padding:0 5px">'+r.pages+' ص</span>'; }); }); }
+(function(){ const o=drawPH; drawPH=function(){ o.apply(this,arguments); try{ pdf1Paint(); pdf1Zone(); }catch(e){} }; })();
+
+/* قراءة أي ملف (PDF أو صورة) وإضافته لأمر التشغيل */
+function pdf1Read(f){ return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result)); fr.onerror=rej; fr.readAsDataURL(f); }); }
+async function pdf1Add(files,src){
+  files=[...(files||[])].filter(f=>f && (/pdf$/i.test(f.type||f.name||'') || /^image\//i.test(f.type||'')));
+  if(!files.length) return toast('مفيش ملف PDF أو صورة في اللي اتلصق',true);
+  let n=0, last='';
+  for(const f of files){ if(PH.length>=8){ toast('الحد الأقصى 8 ملفات',true); break; }
+    try{ if(/pdf$/i.test(f.type||f.name||'')){ if(f.size>15*1024*1024){ toast('ملف الـ PDF أكبر من 15 ميجا',true); continue; }
+        const d=await pdf1Read(f); PH.push(d.replace(/^data:[^;]*;/,'data:application/pdf;')); }
+      else PH.push(await shrink(await maPreShrink(f)));
+      n++; last=f.name||''; }catch(e){ toast('تعذرت قراءة الملف',true); } }
+  if(!n) return; drawPH();
+  const so=$('n_so'), m=String(last).match(/SO\s*-?\s*(\d{3,6})/i); if(so && m && !so.value.trim()) so.value='SO'+m[1];
+  pdf1ZoneOk(last||(n>1?n+' ملفات':'ملف'));
+  toast('تم إرفاق أمر التشغيل'+(files.some(f=>/pdf$/i.test(f.type||f.name||''))?' (PDF)':''));
+}
+/* زرار «لصق» على الموبايل: الصور بتتلصق، والـ PDF المنسوخ مش متاح على الآيفون من المتصفح */
+async function pdf1PasteBtn(){
+  try{ if(!navigator.clipboard||!navigator.clipboard.read) throw 0; const items=await navigator.clipboard.read(); const files=[];
+    for(const it of items){ const t=it.types.find(x=>/^image\//.test(x)||x==='application/pdf'); if(t){ const b=await it.getType(t); files.push(new File([b],t==='application/pdf'?'ملف.pdf':'صورة.png',{type:t})); } }
+    if(files.length) return pdf1Add(files,'btn');
+    toast('مفيش صورة منسوخة · للـ PDF استخدم زرار «PDF» أو المشاركة',true);
+  }catch(e){ toast('مفيش صورة منسوخة · للـ PDF استخدم زرار «PDF» أو المشاركة',true); }
+}
+const PDF1_IC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h4"/></svg>';
+function pdf1Zone(){ if(!pdf1On()) return; const ph=$('n_ph'); if(!ph||$('pdf1z')) return;
+  const z=document.createElement('div'); z.id='pdf1z';
+  z.style.cssText='margin:8px 0 8px;border:2px dashed #C9A548;background:#FFFBF0;border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:10px;transition:background .15s';
+  z.innerHTML='<div id="pdf1i" style="width:40px;height:40px;border-radius:11px;background:var(--goldl);display:grid;place-items:center;color:#7A5A0C;flex:none">'+PDF1_IC+'</div><div style="flex:1;min-width:0;font-size:14px;color:#5A4510;font-weight:600;line-height:1.4"><span id="pdf1t">الصق أو اسحب أمر التشغيل هنا</span><small id="pdf1s" style="display:block;font-weight:400;color:#8A7A50;font-size:12px">PDF أو صورة منسوخة'+(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)?'':' · Ctrl+V')+'</small></div><button type="button" id="pdf1b" onclick="pdf1PasteBtn()" style="background:var(--gold);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;flex:none">لصق</button>';
+  ph.parentNode.insertBefore(z,ph.nextSibling);
+  ['dragenter','dragover'].forEach(ev=>z.addEventListener(ev,e=>{ e.preventDefault(); z.style.background='#EEF6F1'; z.style.borderColor='#065A36'; }));
+  z.addEventListener('dragleave',()=>{ z.style.background='#FFFBF0'; z.style.borderColor='#C9A548'; });
+  z.addEventListener('drop',e=>{ e.preventDefault(); z.style.background='#FFFBF0'; z.style.borderColor='#C9A548'; pdf1Add(e.dataTransfer&&e.dataTransfer.files,'drop'); });
+}
+function pdf1ZoneOk(name){ const z=$('pdf1z'); if(!z) return; z.style.borderColor='#065A36'; z.style.background='#EEF6F1'; $('pdf1i').innerHTML='✓'; $('pdf1i').style.background='#E3F0E8'; $('pdf1i').style.color='#065A36';
+  $('pdf1t').textContent='اتلصق: '+name; $('pdf1s').textContent='تقدر تلصق ملف أو صورة كمان'; $('pdf1b').style.background='#065A36'; }
+/* Ctrl+V في أي حتة والشاشة مفتوحة (ما عدا الكتابة في خانة) */
+document.addEventListener('paste',e=>{ if(!pdf1On()||!$('n_ph')||!document.body.classList.contains('open')) return;
+  const fs=[...((e.clipboardData&&e.clipboardData.files)||[])]; if(!fs.length) return; e.preventDefault(); pdf1Add(fs,'paste'); });
+/* سحب ملف على الشاشة كلها بيروح للخانة */
+document.addEventListener('dragover',e=>{ if(pdf1On()&&$('n_ph')&&document.body.classList.contains('open')) e.preventDefault(); });
+document.addEventListener('drop',e=>{ if(!pdf1On()||!$('n_ph')||!document.body.classList.contains('open')) return; if(e.target&&e.target.closest&&e.target.closest('#pdf1z')) return; e.preventDefault(); pdf1Add(e.dataTransfer&&e.dataTransfer.files,'drop'); });
+
+/* ===== استقبال ملف من زرار المشاركة =====
+   آيفون: اختصار «أمر تشغيل لفيتو» بيرفع الملف ويفتح التطبيق بـ ?share=sb:...&sn=اسم الملف
+   أندرويد: زرار المشاركة ← «فيتو» (share_target) ← السيرفس وركر بيحفظ الملف ويفتح ?share=sw */
+const PDF1_SC='ma-share-v1';
+try{ if(window.caches&&BOOT&&BOOT.k) caches.open(PDF1_SC).then(c=>c.put('/factory-orders/__k',new Response(BOOT.k))); }catch(e){}
+async function pdf1Shared(){
+  const p=new URLSearchParams(location.search), s=p.get('share'); if(!s) return null;
+  try{ const u=new URL(location.href); u.searchParams.delete('share'); u.searchParams.delete('sn'); history.replaceState(null,'',u.pathname+u.search+u.hash); }catch(e){}
+  if(s==='sw'){ const c=await caches.open(PDF1_SC); const keys=(await c.keys()).filter(r=>/__shared\//.test(r.url)); const out=[];
+    for(const r of keys){ const res=await c.match(r); const b=await res.blob(); out.push(new File([b],decodeURIComponent(res.headers.get('x-name')||'ملف'),{type:b.type||res.headers.get('content-type')||''})); await c.delete(r); }
+    return out; }
+  const id=s.indexOf('sb:')===0?s:'sb:'+s; const r=await fetch(window.SBF+id.slice(3)); if(!r.ok) throw new Error('fetch');
+  const b=await r.blob(); const nm=p.get('sn')||id.split('/').pop(); return [new File([b],nm,{type:b.type||(/\.pdf$/i.test(nm)?'application/pdf':'')})];
+}
+let PDF1_IN=null;
+async function pdf1Inbox(){
+  let files; try{ files=await pdf1Shared(); }catch(e){ return toast('تعذر استلام الملف المُشارك',true); } if(!files||!files.length) return;
+  if(!pdf1On()) return toast('استلام الملفات من المشاركة لسه تجريبي',true);
+  const ds=[]; for(const f of files.slice(0,8)){ try{ let d=await pdf1Read(f); if(/pdf$/i.test(f.type||f.name)) d=d.replace(/^data:[^;]*;/,'data:application/pdf;'); else if(/^image\//.test(f.type)) d=await shrink(f); ds.push({d,name:f.name||''}); }catch(e){} }
+  if(!ds.length) return; const nm=ds[0].name, m=nm.match(/SO\s*-?\s*(\d{3,6})/i);
+  PDF1_IN={ds, so:m?'SO'+m[1]:'', mode:'new', row:null, q:''};
+  const hit=PDF1_IN.so&&(D.orders||[]).find(o=>String(o.so||'').replace(/\s/g,'').toUpperCase()===PDF1_IN.so.toUpperCase()&&!o.cancelled);
+  if(hit){ PDF1_IN.row=hit.row; }
+  pdf1InDraw();
+}
+function pdf1InDraw(){ const I=PDF1_IN; if(!I) return; const d0=I.ds[0], isPdf=d0.d.startsWith('data:application/pdf');
+  const list=(D.orders||[]).filter(o=>!o.cancelled&&!o.whLoaded&&!o.pending).filter(o=>!I.q||(String(o.so||'')+' '+o.client+' '+o.rep).toLowerCase().includes(I.q.toLowerCase()));
+  if(I.row&&!list.some(o=>o.row===I.row)){ const h=find(I.row); if(h) list.unshift(h); } else if(I.row){ const h=list.find(o=>o.row===I.row); list.splice(list.indexOf(h),1); list.unshift(h); }
+  const btn=(on)=>'flex:1;border:1.5px solid '+(on?'var(--g)':'var(--bd)')+';background:'+(on?'var(--gl)':'#fff')+';color:'+(on?'var(--g)':'inherit')+';border-radius:12px;padding:11px 6px;font-size:14px;'+(on?'font-weight:600':'');
+  let h='<h3>وصل أمر تشغيل</h3><div style="display:flex;gap:10px;align-items:center;margin:6px 0 4px"><div class="ph" style="margin:0"><div class="t" id="pdf1th" style="width:64px;height:64px">'+(isPdf?'<div class="pdft">PDF</div>':'<img src="'+d0.d+'">')+'</div></div><div style="min-width:0"><b style="font-size:14px;word-break:break-all">'+esc(d0.name||'ملف')+'</b><div style="font-size:12.5px;color:var(--mut)" id="pdf1pg">'+(I.ds.length>1?I.ds.length+' ملفات':'')+(I.so?' <span style="background:var(--gl);color:var(--g);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:600" class="ltr">'+esc(I.so)+'</span>':'')+'</div></div></div>';
+  h+='<div style="display:flex;gap:8px;margin:10px 0"><button type="button" style="'+btn(I.mode==='new')+'" onclick="PDF1_IN.mode=\'new\';pdf1InDraw()">+ طلب جديد</button><button type="button" style="'+btn(I.mode==='add')+'" onclick="PDF1_IN.mode=\'add\';pdf1InDraw()">📎 إضافة لطلب موجود</button></div>';
+  if(I.mode==='add'){ h+='<input id="pdf1q" placeholder="ابحث برقم SO أو العميل" value="'+esc(I.q)+'" oninput="PDF1_IN.q=this.value;clearTimeout(window._p1q);window._p1q=setTimeout(()=>{pdf1InDraw();const q=$(\'pdf1q\');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}},250)">';
+    h+='<div style="border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-top:8px;max-height:38vh;overflow-y:auto">'+(list.slice(0,40).map(o=>'<div onclick="PDF1_IN.row='+o.row+';pdf1InDraw()" style="padding:9px 12px;font-size:13.5px;border-bottom:1px solid #F0EEE8;cursor:pointer;'+(o.row===I.row?'background:#EEF6F1':'')+'"><b class="ltr">'+esc(o.so||'بدون رقم')+'</b> · '+esc(o.client)+'<span style="display:block;color:var(--mut);font-size:12px">'+(o.row===I.row&&I.so&&String(o.so||'').toUpperCase()===I.so.toUpperCase()?'✓ مطابق لاسم الملف · ':'')+esc(o.rep)+' · '+esc(o.status||'')+'</span></div>').join('')||'<div style="padding:12px;color:var(--mut);font-size:13px">مفيش طلبات مطابقة</div>')+'</div>'; }
+  h+='<button class="btn g" onclick="pdf1InGo()">متابعة ←</button><button class="btn ghost" onclick="PDF1_IN=null;closeSheet()">إلغاء</button>';
+  openSheet(h);
+  if(isPdf) pdf1Thumb(d0.d).then(r=>{ const t=$('pdf1th'); if(!r||!t) return; t.innerHTML='<img src="'+r.img+'" style="object-fit:cover;object-position:top">'; const pg=$('pdf1pg'); if(pg&&I.ds.length===1) pg.insertAdjacentHTML('afterbegin',r.pages+' '+(r.pages===1?'صفحة':'صفحات')+' · '); });
+}
+function pdf1InGo(){ const I=PDF1_IN; if(!I) return;
+  if(I.mode==='add'){ if(!I.row) return toast('اختار الطلب',true); const row=I.row; PDF1_IN=null; fastPhotos(row,I.ds.map(x=>x.d),'تعديل المرفقات (صور أمر التشغيل) – من المشاركة'); openOrder(row); return; }
+  PDF1_IN=null; openNew(); setTimeout(()=>{ I.ds.forEach(x=>{ if(PH.length<8) PH.push(x.d); }); drawPH(); const so=$('n_so'); if(so&&I.so) so.value=I.so; pdf1ZoneOk(I.ds.length>1?I.ds.length+' ملفات':(I.ds[0].name||'ملف')); },60);
+}
+(function wait(n){ try{ if(typeof D!=="undefined"&&D&&D.user&&D.orders){ if(new URLSearchParams(location.search).get('share')) pdf1Inbox(); return; } }catch(e){} if(n<240) setTimeout(()=>wait(n+1),250); })(0);
+</script>
 </body>
 </html>
 
