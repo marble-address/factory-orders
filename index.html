@@ -4729,7 +4729,16 @@ function cedOn(){ try{ return CED_ALL || (D&&D.user&&(D.user.role==='admin'||D.u
       CNTP[r]=old.concat(keep);
     }
     openCount0(r);
-    if(cedOn()&&o&&cntHas(o)) try{ const el=$('csp_'+r); if(el) el.insertAdjacentHTML('afterend','<div class="hint">الصور والفيديو الحاليين ظاهرين — امسح اللي عايز تشيله بـ ✕ وصوّر أو نزّل مكانه، وبعدين «تم الجرد».</div>'); }catch(e){}
+    if(cedOn()&&o&&cntHas(o)) try{ const el=$('csp_'+r); if(el) el.insertAdjacentHTML('afterend','<div class="hint">الصور والفيديو الحاليين ظاهرين — امسح اللي عايز تشيله بـ ✕ وصوّر أو نزّل مكانه، وبعدين «تم الجرد». ولو الجرد كان بالغلط: امسح كل حاجة ودوس «تم الجرد» — الجرد يتلغي والطلب يرجع «بانتظار الجرد».</div>'); }catch(e){}
+  };
+  /* ced3: «تعديل الجرد» فاضي (من غير ملاحظة ولا ملفات) = إلغاء الجرد */
+  const cntSubmit1=cntSubmit;
+  cntSubmit=function(r,pre){
+    const o=find(r), el=$(pre+'n_'+r), note=String(el?el.value:((CNTD[r]||{}).note||'')).trim(), L=(CNTP[r]||[]);
+    if(!(cedOn()&&o&&cntHas(o)&&!note&&!L.length)) return cntSubmit1(r,pre);
+    if(!confirm('تلغي الجرد على الطلب ده؟ الطلب هيرجع «بانتظار الجرد».')) return;
+    const seen={done:!!o.done,pt:!!o.pt}; delete CNTD[r]; delete CNTP[r];
+    busy(true); call('appCountDone',BOOT.k,r,{note:'',files:[],seen,undo:true}).then(d=>{ setD(d); lastLoad=Date.now(); closeSheet(); render(); toast('تم إلغاء الجرد ✓ · الطلب رجع بانتظار الجرد'); }).catch(e=>toast(errMsg(e),true)).finally(()=>busy(false));
   };
 })();
 </script>
