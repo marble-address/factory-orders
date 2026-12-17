@@ -1291,11 +1291,17 @@ function cntMiss(o){ return !!(o&&o.whLoaded&&!cntHas(o)&&String(o.loadDate||'')
 function laLbl(o){ return cntHas(o)?'تم الجرد · جاهز للتحميل':'في منطقة التحميل · بانتظار الجرد'; }
 function idThumbs(ids,vids){ ids=ids||[]; vids=vids||[]; const u=id=>fileUrl(id); return ids.length||vids.length?'<div class="ldth sm">'+ids.map(id=>'<a href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()"><img src="'+thumbUrl(id)+'" loading="lazy"></a>').join('')+vids.map(id=>'<a class="v" href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶<small>فيديو</small></a>').join('')+'</div>':''; }
 function cntMedia(c){ const p=(c&&c.ph||[]).length, v=(c&&c.vid||[]).length; return [p?'📷 '+p:'',v?'🎥 '+v:''].filter(Boolean).join(' '); }
-function ldHas(o){ return !!(o&&o.lp&&o.lp.ph&&o.lp.ph.length); }
+function ldHas(o){ return !!(o&&o.lp&&((o.lp.ph&&o.lp.ph.length)||(o.lp.vid&&o.lp.vid.length)||o.lp.np)); }
+/* np1 (17 ديسمبر): إثبات التحميل من غير صور (ملاحظة اختيارية) والصور تترفق بعدين من الاستوديو — على شاشة المدير و«جرّب كـ» بس لحد NP_ALL=true */
+const NP_ALL=false;
+function npOn(){ try{ return NP_ALL || (D&&D.user&&D.user.role==='admin') || String((BOOT&&BOOT.k)||'').includes('~'); }catch(e){ return false; } }
+function ldNoPh(o){ return !!(o&&o.lp&&o.lp.np&&!((o.lp.ph||[]).length)&&!((o.lp.vid||[]).length)); }
+function ldNpBox(o,big){ return '<div class="ldbox wt"><div class="t">✓ تم إثبات التحميل'+(o.lp.by?' – '+esc(o.lp.by):'')+(o.lp.at?' · '+(big?ldDay(o.lp.at)+' ':'')+ldT(o.lp.at):'')+'</div><div class="s">بدون صور — بانتظار إرفاق الصور</div>'+(o.lp.note?'<div class="cntn">'+esc(o.lp.note)+'</div>':'')+'</div>'; }
+function ldLpNote(o){ return o&&o.lp&&o.lp.note&&!ldNoPh(o)?'<div class="cntn">'+esc(o.lp.note)+'</div>':''; }
 function ldMiss(o){ return !!(o&&o.whLoaded&&!ldHas(o)&&String(o.loadDate||'')>=LDR_FROM); }
 function ldT(s){ const m=/T(\d{2}):(\d{2})/.exec(s||''); if(!m) return ''; let h=+m[1]; const ap=h<12?'ص':'م'; h=h%12||12; return h+':'+m[2]+' '+ap; }
 function ldDay(s){ const d=String(s||'').slice(0,10); return !d?'':d===D.today?'اليوم':dm(d); }
-function ldOpenC(o){ if(!o.whLoaded) return true; const s=o.loadAt||((o.loadDate||'')+'T23:59'); const t=new Date(s).getTime(); return !isNaN(t)&&Date.now()-t<24*3600000; }
+function ldOpenC(o){ if(!o.whLoaded||ldNoPh(o)) return true; const s=o.loadAt||((o.loadDate||'')+'T23:59'); const t=new Date(s).getTime(); return !isNaN(t)&&Date.now()-t<24*3600000; }
 function ldMineCan(o){ return !!o&&!o.cancelled&&(inLA(o)||o.whLoaded)&&(role()==='admin'||role()==='loader')&&(cntHas(o)||!!(o.lh&&o.lh.to===D.user.name))&&ldOpenC(o); }
 function ldBadge(o){
   if(!ldrOn()||!o||o.cancelled) return '';
@@ -1303,10 +1309,12 @@ function ldBadge(o){
   if(inLA(o)){
     if(isPart(o)) b.push('<div class="ldb pt">جزئي</div>');
     b.push(cntHas(o)?'<div class="ldb ok">🧾 تم الجرد'+(o.cnt.by?' · '+esc(o.cnt.by):'')+(ldT(o.cnt.at)?' · '+ldT(o.cnt.at):'')+(cntMedia(o.cnt)?' · '+cntMedia(o.cnt):'')+'</div>':'<div class="ldb hd">🧾 بانتظار الجرد</div>');
-    if(ldHas(o)) b.push('<div class="ldb ok">📷 إثبات التحميل · '+o.lp.ph.length+' صور</div>');
+    if(ldNoPh(o)) b.push('<div class="ldb wt">✓ إثبات التحميل · بدون صور</div>');
+    else if(ldHas(o)) b.push('<div class="ldb ok">📷 إثبات التحميل · '+o.lp.ph.length+' صور</div>');
     if(cntHas(o)&&o.cnt.note&&role()!=='rep') b.push('<div class="cntn">'+esc(o.cnt.note)+'</div>');
   } else if(o.whLoaded){
-    if(ldHas(o)) b.push('<div class="ldb ok">📷 إثبات مصوّر · '+o.lp.ph.length+' صورة'+(o.lp.vid&&o.lp.vid.length?' + فيديو':'')+'</div>');
+    if(ldNoPh(o)) b.push('<div class="ldb wt">✓ إثبات التحميل · بدون صور</div>');
+    else if(ldHas(o)) b.push('<div class="ldb ok">📷 إثبات مصوّر · '+o.lp.ph.length+' صورة'+(o.lp.vid&&o.lp.vid.length?' + فيديو':'')+'</div>');
     else if(ldMiss(o)) b.push('<div class="ldb no">⚠ بدون إثبات تحميل مصوّر</div>');
     if(cntMiss(o)) b.push('<div class="ldb no">⚠ بدون جرد</div>');
   }
@@ -1338,7 +1346,7 @@ function ldLoadNote(o){
   if(isPart(o)) h+='<div class="ldbox pt"><div class="t">تحميل جزئي</div><div class="s">المصنع عمل «تم التصنيع جزئيًا». بعد التحميل الطلب يرجع يستنى المصنع لحد «كامل الطلب».</div></div>';
   h+=cntHas(o)?'<div class="ldbox ok"><div class="t">🧾 تم الجرد'+(o.cnt.by?' – '+esc(o.cnt.by):'')+(o.cnt.at?' · '+ldT(o.cnt.at):'')+'</div>'+(o.cnt.note?'<div class="s">'+esc(o.cnt.note)+'</div>':'')+idThumbs(o.cnt.ph,o.cnt.vid)+'</div>'
     :'<div class="ldbox no"><div class="t">⚠ الطلب ما اتجردش</div><div class="s">تقدر تأكد التحميل عادي، والطلب هيظهر عليه «بدون جرد».</div></div>';
-  h+=ldHas(o)?'<div class="ldbox ok"><div class="t">📷 تم إثبات التحميل'+(o.lp.by?' – '+esc(o.lp.by):'')+(o.lp.at?' · '+ldT(o.lp.at):'')+'</div>'+ldThumbs(o)+'</div>'
+  h+=ldNoPh(o)?ldNpBox(o,false):ldHas(o)?'<div class="ldbox ok"><div class="t">📷 تم إثبات التحميل'+(o.lp.by?' – '+esc(o.lp.by):'')+(o.lp.at?' · '+ldT(o.lp.at):'')+'</div>'+ldLpNote(o)+ldThumbs(o)+'</div>'
     :'<div class="ldbox no"><div class="t">⚠ مفيش صور تحميل</div><div class="s">تقدر تأكد التحميل عادي، والطلب هيظهر عليه «بدون إثبات تحميل مصوّر». مسؤول التحميل يقدر يضيف الصور لحد 24 ساعة بعد التحميل.</div></div>';
   return h;
 }
@@ -1357,12 +1365,13 @@ function ldBlock(o){
   if(inLA(o)||o.whLoaded){
     if(cntHas(o)) h+='<div class="sub">🧾 الجرد'+(o.cnt.by?' – '+esc(o.cnt.by):'')+(o.cnt.at?' · '+ldDay(o.cnt.at)+' '+ldT(o.cnt.at):'')+'</div>'+(o.cnt.note?'<div class="cntn">'+esc(o.cnt.note)+'</div>':'')+idThumbs(o.cnt.ph,o.cnt.vid);
     else if(cntMiss(o)) h+='<div class="ldbox no"><div class="t">⚠ بدون جرد</div></div>';
-    if(ldHas(o)) h+='<div class="sub">📷 تم إثبات التحميل'+(o.lp.by?' – '+esc(o.lp.by):'')+(o.lp.at?' · '+ldDay(o.lp.at)+' '+ldT(o.lp.at):'')+'</div>'+ldThumbs(o);
+    if(ldNoPh(o)) h+=ldNpBox(o,true);
+    else if(ldHas(o)) h+='<div class="sub">📷 تم إثبات التحميل'+(o.lp.by?' – '+esc(o.lp.by):'')+(o.lp.at?' · '+ldDay(o.lp.at)+' '+ldT(o.lp.at):'')+(o.lp.late?' · الصور اترفقت '+ldDay(o.lp.late)+' '+ldT(o.lp.late):'')+'</div>'+ldLpNote(o)+ldThumbs(o);
     else if(ldMiss(o)) h+='<div class="ldbox no"><div class="t">⚠ بدون إثبات تحميل مصوّر</div></div>';
     else if(inLA(o)) h+='<div class="hint">'+(cntHas(o)?'بانتظار صور التحميل من مسؤول التحميل.':'إثبات التحميل بيتفتح بعد «تم الجرد».')+'</div>';
   }
   if(inLA(o)&&cntCan()) h+='<button class="btn '+(cntHas(o)||role()!=='loader'?'lt':'gold')+'" onclick="openCount('+o.row+')">🧾 '+(cntHas(o)?'تعديل الجرد':'جرد الطلب')+'</button>';
-  if(ldMineCan(o)) h+='<button class="btn gold" onclick="ldProof('+o.row+')">📷 '+(ldHas(o)?'إضافة صور للإثبات':'إثبات التحميل')+'</button>';
+  if(ldMineCan(o)) h+='<button class="btn gold" onclick="ldProof('+o.row+')">'+(ldNoPh(o)?'🖼 إرفاق صور الإثبات':'📷 '+(ldHas(o)?'إضافة صور للإثبات':'إثبات التحميل'))+'</button>';
   return h;
 }
 
@@ -1440,7 +1449,7 @@ async function ldArchSearch(){
 function ldView(){
   const t=D.today;
   const todo=D.orders.filter(o=>inLA(o)&&!cntHas(o)).sort((a,b)=>String(laDay(a)).localeCompare(String(laDay(b)))||a.row-b.row);
-  const load0=D.orders.filter(o=>ldMineCan(o)&&!ldHas(o)), LDP=ldpOn(), pend=LDP?load0.filter(o=>o.whLoaded):[];
+  const load0=D.orders.filter(o=>ldMineCan(o)&&(!ldHas(o)||(ldNoPh(o)&&o.whLoaded))), LDP=ldpOn(), pend=LDP?load0.filter(o=>o.whLoaded):[];
   const load=(LDP?load0.filter(o=>!o.whLoaded):load0).sort((a,b)=>String(((a.cnt||{}).at)||'').localeCompare(String(((b.cnt||{}).at)||'')));
   const L3=ld3On(), M=L3?whMfg():[], WS=L3?whWait().filter(o=>!!o.due):[], ND=L3?whWait().filter(o=>!o.due):[];
   if(!L3&&!['cnt','load','pend'].concat(matOn()?['mat']:[]).includes(LDV)) LDV='cnt'; if(LDV==='mat'&&!matOn()) LDV='cnt';
@@ -1461,7 +1470,7 @@ function ldView(){
     const wo=(o.photos||[]).length?'<button class="gh" onclick="event.stopPropagation();viewPhotos('+o.row+',0)">📄 أمر التشغيل</button>':'';
     if(K==='mfg'||K==='wait'||K==='nodue') return card(o, wo?'<div class="qb">'+wo+'</div>':'');
     if(K==='cnt') return card(o, (wo?'<div class="qb">'+wo+'</div>':'')+cntForm(o,'cl'));
-    const b=[wo]; b.push('<button class="ok" onclick="event.stopPropagation();ldProof('+o.row+')">📷 إثبات التحميل</button>');
+    const b=[wo]; b.push('<button class="ok" onclick="event.stopPropagation();ldProof('+o.row+')">'+(ldNoPh(o)?'🖼 إرفاق الصور':'📷 إثبات التحميل')+'</button>');
     return card(o, '<div class="qb">'+b.join('')+'</div>');
   }).join('')+'</div>';
   if(q) h+=ldArch(q,shown.length);
@@ -1471,6 +1480,12 @@ function ldView(){
 
 /* ---------- التصوير وقت التحميل ---------- */
 let LP=null;
+function npNoOk(){ const o=LP&&find(LP.row); return npOn()&&o&&!ldHas(o)?{ok:true,np:true}:{ok:false,why:ldNoPh(o)?'اختار الصور الأول':'صوّر الأول'}; }
+function npSubmit(row,note){
+  const n=new Date(), at=D.today+'T'+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  LP=null; try{ localStorage.removeItem(LPK(row)); }catch(e){}
+  return quick('appLoadProof',[row,[],{np:1,note}],[row],o=>{ o.lp={ph:[],vid:[],at,by:D.user.name,np:1}; if(note) o.lp.note=note; },'تم إثبات التحميل ✓ · بدون صور — تقدر ترفقها بعدين');
+}
 const LPK=r=>'ma_lp_'+BASEK+'_'+r;
 function ldSaveLP(){ try{ if(!LP) return; const keep=LP.items.filter(x=>x.st==='ok'&&x.file).map(x=>({slot:x.slot,kind:x.kind,file:x.file})); localStorage.setItem(LPK(LP.row),JSON.stringify({k:BOOT.k,at:Date.now(),items:keep})); }catch(e){} }
 function ldProof(row){
@@ -1478,14 +1493,17 @@ function ldProof(row){
   LP={row,items:[]};
   try{ const s=JSON.parse(localStorage.getItem(LPK(row))||'null'); if(s&&s.k===BOOT.k&&Date.now()-s.at<20*3600000) LP.items=s.items.map(x=>Object.assign({},x,{st:'ok',url:x.kind==='vid'?'':thumbUrl(x.file.id)})); }catch(e){}
   openSheet('<h3>إثبات التحميل · <span class="ltr">'+esc(o.so||'بدون رقم')+'</span></h3><div class="sub">'+esc(o.client)+' · '+esc(o.wid)+'</div>'+
-    (ldHas(o)?'<div class="hint">الطلب عليه '+o.lp.ph.length+' صورة إثبات بالفعل — أي صور جديدة هتتضاف عليهم.</div>':'<div class="ttl">صور إجبارية (3) — من الكاميرا</div>')+
+    (ldNoPh(o)?'<div class="hint">الإثبات متأكد بدون صور'+(o.lp.by?' ('+esc(o.lp.by)+')':'')+' — ارفق الصور أو الفيديو من الاستوديو أو صوّر دلوقتي.</div>':ldHas(o)?'<div class="hint">الطلب عليه '+o.lp.ph.length+' صورة إثبات بالفعل — أي صور جديدة هتتضاف عليهم.</div>':npOn()?'<div class="ttl">صور الإثبات <span style="font-weight:400;color:#6C7069;font-size:13px">(اختياري)</span></div>':'<div class="ttl">صور إجبارية (3) — من الكاميرا</div>')+
     '<div id="lpS"></div>'+
     '<div class="cntr" style="margin-top:8px"><button type="button" class="cntp" onclick="ldPick(\'x\',false)">📷 صورة إضافية</button><button type="button" class="cntp" onclick="ldPick(\'v\',true)">🎥 فيديو</button></div>'+
+    (npOn()&&!ldHas(o)?'<div class="cntf"><div class="cntl">ملاحظة (اختياري)</div><textarea id="lp_note" rows="2" maxlength="300" placeholder="مثال: الصور على موبايل السواق، هرفعها بعدين"></textarea></div>':'')+
     '<div class="hint">الفيديو يكون قصير (حوالي 10–20 ثانية). كل صورة بيتكتب عليها الوقت ورقم الطلب.</div>'+
+    (npOn()&&!ldHas(o)?'<div class="hint" id="lp_nph">تقدر تأكد الإثبات من غير تصوير، وترفق الصور أو الفيديو بعدين من الاستوديو من نفس الطلب.</div>':'')+
     '<button class="btn g" id="b_lp" onclick="ldSubmit('+row+')">تم إثبات التحميل</button><button class="btn ghost" onclick="closeSheet()">إغلاق</button>');
   ldDraw();
 }
-function ldNeed(){ const o=find(LP.row); return !ldHas(o); }
+function ldNeed(){ const o=find(LP.row); return !ldHas(o)||ldNoPh(o); }
+function ldMust(){ return ldNeed()&&!npOn(); } // np1: الـ 3 صور إجبارية بس لو الميزة مقفولة
 function ldDraw(){
   const el=$('lpS'); if(!el||!LP) return;
   const tile=x=>x?('<div class="lpt '+x.st+'">'+(x.kind==='vid'?'<div class="lpv">▶<small>فيديو</small></div>':'<img src="'+esc(x.url||'')+'">')+'<span class="lps">'+(x.st==='ok'?'✓':x.st==='err'?'!':'⏳')+'</span>'+(x.st!=='up'?'<button type="button" class="x" onclick="event.stopPropagation();ldDel('+LP.items.indexOf(x)+')">✕</button>':'')+'</div>'):'';
@@ -1494,13 +1512,13 @@ function ldDraw(){
   const ex=LP.items.filter(y=>typeof y.slot!=='number'||!ldNeed());
   if(ex.length) h+='<div class="lpg">'+ex.map(x=>'<div class="lpc">'+tile(x)+'</div>').join('')+'</div>';
   el.innerHTML=h;
-  const b=$('b_lp'); if(b){ const ok=ldReady(); b.classList.toggle('dis',!ok.ok); b.textContent=ok.ok?'تم إثبات التحميل':ok.why; }
+  const b=$('b_lp'); if(b){ const ok=ldReady(); b.classList.toggle('dis',!ok.ok); b.textContent=ok.ok?(ok.np?'تم إثبات التحميل (بدون صور)':'تم إثبات التحميل'):ok.why; }
 }
 function ldReady(){
   if(LP.items.some(x=>x.st==='up')) return {ok:false,why:'استنى… الصور بتترفع'};
   if(LP.items.some(x=>x.st==='err')) return {ok:false,why:'في ملف ما اترفعش — امسحه وصوّره تاني'};
-  if(ldNeed()){ const miss=LD_SLOTS.filter((n,i)=>!LP.items.some(y=>y.slot===i&&y.st==='ok')).length; if(miss) return {ok:false,why:'تم إثبات التحميل (فاضل '+(miss===1?'صورة':miss+' صور')+')'}; }
-  if(!LP.items.length) return {ok:false,why:'صوّر الأول'};
+  if(ldMust()){ const miss=LD_SLOTS.filter((n,i)=>!LP.items.some(y=>y.slot===i&&y.st==='ok')).length; if(miss) return {ok:false,why:'تم إثبات التحميل (فاضل '+(miss===1?'صورة':miss+' صور')+')'}; }
+  if(!LP.items.length) return npNoOk();
   return {ok:true};
 }
 function ldDel(i){ if(!LP) return; LP.items.splice(i,1); ldSaveLP(); ldDraw(); }
@@ -1566,6 +1584,7 @@ function ldStampImg(f,o,mx){
 }
 async function ldSubmit(row){
   if(!LP) return; const ok=ldReady(); if(!ok.ok) return toast(ok.why,true);
+  if(ok.np) return npSubmit(row,String(($('lp_note')||{}).value||'').trim());
   const files=LP.items.filter(x=>x.st==='ok'&&x.file).map(x=>x.file);
   // (v139) فوري: الإثبات يظهر على طول والحفظ في الخلفية. الصور المحفوظة على الجهاز ما بتتمسحش غير بعد ما السيرفر يأكد
   if (QON()) {
@@ -1580,6 +1599,7 @@ async function ldSubmit(row){
   busy(false);
 }
 (function(){ try{ document.head.insertAdjacentHTML('beforeend','<style id="ldrcss">'+
+  '.ldb.wt{background:#FDF1DC;color:#7A5408}.ldbox.wt{background:#FDF1DC;color:#7A5408}'+
   '.ldb{margin-top:6px;font-size:12px;border-radius:8px;padding:3px 8px;display:inline-block}.ldb.ok{background:#E7F2EC;color:#065A36}.ldb.no{background:#FDF1DC;color:#9A6A0C}.ldb.hd{background:#E8EEFC;color:#2F4FA5}'+
   '.ldh{background:#fff!important;color:#065A36!important;border:1px solid #065A36!important}'+
   '.ldbox{border-radius:12px;padding:10px;margin:8px 0}.ldbox.ok{background:#E7F2EC}.ldbox.no{background:#FDF1DC;color:#7A5408}.ldbox .t{font-size:14px}.ldbox .s{font-size:12px;margin-top:3px}'+
@@ -3852,7 +3872,7 @@ function bgLoadAll(){ return bgTx('readonly',st=>st.getAll()); }
 function bgPatch(o,j){
   if(!o||!j) return; const tag='|'+j.id; if(String(o._bgd||'').includes(tag)) return; o._bgd=(o._bgd||'')+tag;
   if(j.kind==='cnt') o.cnt={note:j.note||'',ph:[],vid:[],by:j.by,at:j.at,bg:1};
-  else { const lp=o.lp||{}; o.lp={ph:(lp.ph||[]).concat(j.items.filter(x=>x.kind!=='vid').map(x=>typeof x.data==='string'?x.data:'bg')),vid:(lp.vid||[]).concat(j.items.filter(x=>x.kind==='vid').map(()=>'bg')),at:j.at,by:j.by,bg:1}; }
+  else { const lp=o.lp||{}; o.lp={ph:(lp.ph||[]).concat(j.items.filter(x=>x.kind!=='vid').map(x=>typeof x.data==='string'?x.data:'bg')),vid:(lp.vid||[]).concat(j.items.filter(x=>x.kind==='vid').map(()=>'bg')),at:lp.np&&lp.at?lp.at:j.at,by:lp.np&&lp.by?lp.by:j.by,bg:1}; if(j.note||lp.note) o.lp.note=j.note||lp.note; }
 }
 function bgReapply(){ try{ if(!D||!D.orders||!BGJ.length) return; BGJ.forEach(j=>{ const o=D.orders.find(x=>x.row===j.row); if(o) bgPatch(o,j); }); }catch(e){} }
 function bgPaint(){ try{ qPaint(true); }catch(e){} }
@@ -3897,7 +3917,7 @@ async function bgDo(j){
   j.prog='';
   const files=j.items.map(x=>x.file);
   const name=j.kind==='cnt'?'appCountDone':'appLoadProof';
-  const args=j.kind==='cnt'?[j.row,{note:j.note,files,seen:j.seen}]:[j.row,files];
+  const args=j.kind==='cnt'?[j.row,{note:j.note,files,seen:j.seen}]:(j.note?[j.row,files,{note:j.note}]:[j.row,files]);
   const res=await call('appQuick',j.k,name,args,[j.row]);
   BGJ=BGJ.filter(y=>y!==j); bgDel(j.id);
   ((res&&res.orders)||[]).forEach(mergeOrder);
@@ -4015,17 +4035,19 @@ function bgGrab(video,row,max){
   ldReady=function(){
     if(!bg1On()) return ldReady0();
     const has=y=>!!(y.data||y.file);
-    if(ldNeed()){ const miss=LD_SLOTS.filter((n,i)=>!LP.items.some(y=>y.slot===i&&has(y))).length; if(miss) return {ok:false,why:'تم إثبات التحميل (فاضل '+(miss===1?'صورة':miss+' صور')+')'}; }
-    if(!LP.items.some(has)) return {ok:false,why:'صوّر الأول'};
+    if(ldMust()){ const miss=LD_SLOTS.filter((n,i)=>!LP.items.some(y=>y.slot===i&&has(y))).length; if(miss) return {ok:false,why:'تم إثبات التحميل (فاضل '+(miss===1?'صورة':miss+' صور')+')'}; }
+    if(!LP.items.some(has)) return npNoOk();
     return {ok:true};
   };
   ldSubmit=async function(row){
     if(!bg1On()) return ldSubmit0(row);
     if(!LP) return; const ok=ldReady(); if(!ok.ok) return toast(ok.why,true);
+    const note=String(($('lp_note')||{}).value||'').trim();
+    if(ok.np) return npSubmit(row,note);
     const items=LP.items.filter(x=>x.data||x.file); LP=null;
     try{ localStorage.removeItem(LPK(row)); }catch(e){}
     closeSheet();
-    bgStart('lp',row,{},items);
+    bgStart('lp',row,note?{note}:{},items);
     toast(items.some(x=>!x.file)?'تم إثبات التحميل ✓ · الصور بتترفع في الخلفية':'تم إثبات التحميل ✓');
   };
   ldProof=function(row){
