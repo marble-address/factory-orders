@@ -2763,7 +2763,7 @@ function pickPdf(after){
     if (!/pdf$/i.test(f.type||f.name)) return toast('اختار ملف PDF', true);
     if (f.size>15*1024*1024) return toast('ملف الـ PDF أكبر من 15 ميجا', true);
     try { const d=await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>res(String(fr.result)); fr.onerror=rej; fr.readAsDataURL(f); });
-      PH.push(d.replace(/^data:[^;]*;/,'data:application/pdf;')); } catch(e){ return toast('تعذرت قراءة الملف', true); }
+      toast('جاري تجهيز صورة من الـ PDF…'); PH.push(...await pdfWithJpg(d.replace(/^data:[^;]*;/,'data:application/pdf;'))); } catch(e){ return toast('تعذرت قراءة الملف', true); }
     drawPH(); if (after) after(); };
   inp.click();
 }
@@ -4574,6 +4574,21 @@ function pdf1On(){ try{ return PDF1_ALL || (role()==='admin' && !matPrev()); }ca
 const PDF1_LIB='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', PDF1_WK='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
 let pdf1LibP=null; const PDF1_TH=new Map();
 function pdf1Lib(){ if(!pdf1LibP) pdf1LibP=new Promise((res,rej)=>{ if(window.pdfjsLib) return res(window.pdfjsLib); const s=document.createElement('script'); s.src=PDF1_LIB; s.onload=()=>{ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDF1_WK; res(window.pdfjsLib); }catch(e){ rej(e); } }; s.onerror=()=>{ pdf1LibP=null; rej(new Error('pdf lib')); }; document.head.appendChild(s); }); return pdf1LibP; }
+/* ===== pdfimg (17 ديسمبر): أي PDF في أوامر التشغيل يتحول لصورة أول صفحة —
+   (1) عند الرفع: صورة JPG لأول صفحة بتتحفظ مع الـ PDF (الصورة الأول)
+   (2) عند العرض: أي موبايل مش بيعرض PDF كصورة (أندرويد/كروم) التطبيق يرسمه صورة تلقائيًا — للكل ===== */
+const PDFIMG=new Map();
+function pdfJpg(src,w){
+  const k=String(src).slice(0,200)+'|'+String(src).length+'|'+(w||1600); if(PDFIMG.has(k)) return PDFIMG.get(k);
+  const p=pdf1Lib().then(async lib=>{ const data=String(src).startsWith('data:')?pdf1Bytes(src):new Uint8Array(await fetch(src).then(r=>{ if(!r.ok) throw new Error('pdf '+r.status); return r.arrayBuffer(); })); const doc=await lib.getDocument({data}).promise; const pg=await doc.getPage(1); const v0=pg.getViewport({scale:1}); const v=pg.getViewport({scale:Math.min(3,(w||1600)/Math.max(v0.width,v0.height))});
+    const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v,intent:'print'}).promise; const out=c.toDataURL('image/jpeg',0.85); try{ doc.destroy(); }catch(e){} return out; }).catch(()=>{ PDFIMG.delete(k); return null; });
+  PDFIMG.set(k,p); return p;
+}
+async function pdfWithJpg(d){ const j=await Promise.race([pdfJpg(d,1800), new Promise(r=>setTimeout(()=>r(null),20000))]); return j?[j,d]:[d]; }
+document.addEventListener('error',function(e){ const t=e.target; if(!t||t.tagName!=='IMG') return; const s=String(t.getAttribute('src')||''); if(!/\.pdf(\?|$)/i.test(s)||t.dataset.pdfimg) return;
+  t.dataset.pdfimg='1'; t.onerror=null; t.style.background='#F7F5EF';
+  pdfJpg(s.split('?')[0], t.closest('.ph')?500:1800).then(j=>{ if(j) t.src=j; else { t.removeAttribute('src'); t.alt='📄 PDF'; } }); },true);
 function pdf1Bytes(d){ const b=atob(String(d).split(',')[1]||''); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
 /* أول صفحة كصورة صغيرة + عدد الصفحات — مرة واحدة لكل ملف */
 function pdf1Thumb(d){
@@ -4597,7 +4612,7 @@ async function pdf1Add(files,src){
   let n=0, last='';
   for(const f of files){ if(PH.length>=8){ toast('الحد الأقصى 8 ملفات',true); break; }
     try{ if(/pdf$/i.test(f.type||f.name||'')){ if(f.size>15*1024*1024){ toast('ملف الـ PDF أكبر من 15 ميجا',true); continue; }
-        const d=await pdf1Read(f); PH.push(d.replace(/^data:[^;]*;/,'data:application/pdf;')); }
+        const d=await pdf1Read(f); PH.push(...await pdfWithJpg(d.replace(/^data:[^;]*;/,'data:application/pdf;'))); }
       else PH.push(await shrink(await maPreShrink(f)));
       n++; last=f.name||''; }catch(e){ toast('تعذرت قراءة الملف',true); } }
   if(!n) return; drawPH();
@@ -4650,7 +4665,7 @@ let PDF1_IN=null;
 async function pdf1Inbox(){
   let files; try{ files=await pdf1Shared(); }catch(e){ return toast('تعذر استلام الملف المُشارك',true); } if(!files||!files.length) return;
   if(!pdf1On()) return toast('استلام الملفات من المشاركة لسه تجريبي',true);
-  const ds=[]; for(const f of files.slice(0,8)){ try{ let d=await pdf1Read(f); if(/pdf$/i.test(f.type||f.name)) d=d.replace(/^data:[^;]*;/,'data:application/pdf;'); else if(/^image\//.test(f.type)) d=await shrink(f); ds.push({d,name:f.name||''}); }catch(e){} }
+  const ds=[]; for(const f of files.slice(0,8)){ try{ let d=await pdf1Read(f); if(/pdf$/i.test(f.type||f.name)){ d=d.replace(/^data:[^;]*;/,'data:application/pdf;'); const pr=await pdfWithJpg(d); if(pr.length>1) ds.push({d:pr[0],name:f.name||''}); } else if(/^image\//.test(f.type)) d=await shrink(f); ds.push({d,name:f.name||''}); }catch(e){} }
   if(!ds.length) return; const nm=ds[0].name, m=nm.match(/SO\s*-?\s*(\d{3,6})/i);
   PDF1_IN={ds, so:m?'SO'+m[1]:'', mode:'new', row:null, q:''};
   const hit=PDF1_IN.so&&(D.orders||[]).find(o=>String(o.so||'').replace(/\s/g,'').toUpperCase()===PDF1_IN.so.toUpperCase()&&!o.cancelled);
