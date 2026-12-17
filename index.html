@@ -1292,9 +1292,9 @@ function laLbl(o){ return cntHas(o)?'تم الجرد · جاهز للتحميل'
 function idThumbs(ids,vids){ ids=ids||[]; vids=vids||[]; const u=id=>fileUrl(id); return ids.length||vids.length?'<div class="ldth sm">'+ids.map(id=>'<a href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()"><img src="'+thumbUrl(id)+'" loading="lazy"></a>').join('')+vids.map(id=>'<a class="v" href="'+u(id)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶<small>فيديو</small></a>').join('')+'</div>':''; }
 function cntMedia(c){ const p=(c&&c.ph||[]).length, v=(c&&c.vid||[]).length; return [p?'📷 '+p:'',v?'🎥 '+v:''].filter(Boolean).join(' '); }
 function ldHas(o){ return !!(o&&o.lp&&((o.lp.ph&&o.lp.ph.length)||(o.lp.vid&&o.lp.vid.length)||o.lp.np)); }
-/* np1 (17 ديسمبر): إثبات التحميل من غير صور (ملاحظة اختيارية) والصور تترفق بعدين من الاستوديو — على شاشة المدير و«جرّب كـ» بس لحد NP_ALL=true */
+/* np1 (17 ديسمبر): إثبات التحميل من غير صور (ملاحظة اختيارية) والصور تترفق بعدين من الاستوديو — على شاشة المدير و«جرّب كـ» بس لحد NP_ALL=true — (17 ديسمبر 2:30م) اتفتح لمحمد ماهر */
 const NP_ALL=false;
-function npOn(){ try{ return NP_ALL || (D&&D.user&&D.user.role==='admin') || String((BOOT&&BOOT.k)||'').includes('~'); }catch(e){ return false; } }
+function npOn(){ try{ return NP_ALL || (D&&D.user&&(D.user.role==='admin'||D.user.role==='loader'||D.user.name==='محمد ماهر')) || String((BOOT&&BOOT.k)||'').includes('~'); }catch(e){ return false; } }
 function ldNoPh(o){ return !!(o&&o.lp&&o.lp.np&&!((o.lp.ph||[]).length)&&!((o.lp.vid||[]).length)); }
 function ldNpBox(o,big){ return '<div class="ldbox wt"><div class="t">✓ تم إثبات التحميل'+(o.lp.by?' – '+esc(o.lp.by):'')+(o.lp.at?' · '+(big?ldDay(o.lp.at)+' ':'')+ldT(o.lp.at):'')+'</div><div class="s">بدون صور — بانتظار إرفاق الصور</div>'+(o.lp.note?'<div class="cntn">'+esc(o.lp.note)+'</div>':'')+'</div>'; }
 function ldLpNote(o){ return o&&o.lp&&o.lp.note&&!ldNoPh(o)?'<div class="cntn">'+esc(o.lp.note)+'</div>':''; }
