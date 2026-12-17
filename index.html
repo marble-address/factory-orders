@@ -4675,6 +4675,27 @@ function pdf1InGo(){ const I=PDF1_IN; if(!I) return;
 }
 (function wait(n){ try{ if(typeof D!=="undefined"&&D&&D.user&&D.orders){ if(new URLSearchParams(location.search).get('share')) pdf1Inbox(); return; } }catch(e){} if(n<240) setTimeout(()=>wait(n+1),250); })(0);
 </script>
+<script>
+/* ced1 (17 ديسمبر): «تعديل الجرد» بيعرض صور وفيديوهات الجرد الحالية — مسؤول الجرد (محمد ماهر) يمسح أي فيديو/صورة بـ ✕ وينزل مكانه واحد تاني.
+   الملفات اللي بتفضل بتتبعت مع الجديدة، والسيرفر بيحفظ القايمة زي ما هي (من غير تغيير في factory-api). المحذوف بيفضل في المخزن نسخة احتياطية.
+   CED_ALL=false = على شاشة المدير و«جرّب كـ» بس */
+const CED_ALL=false;
+function cedOn(){ try{ return CED_ALL || (D&&D.user&&D.user.role==='admin') || String((BOOT&&BOOT.k)||'').includes('~'); }catch(e){ return false; } }
+(function(){
+  const openCount0=openCount;
+  openCount=function(r){
+    const o=find(r);
+    if(cedOn()&&o&&cntHas(o)&&!o.cnt.bg){
+      const keep=(CNTP[r]||[]).filter(x=>!x.old);
+      const old=(o.cnt.ph||[]).map(id=>({st:'ok',kind:'img',url:thumbUrl(id),file:{id,type:'photo'},old:1}))
+        .concat((o.cnt.vid||[]).map(id=>({st:'ok',kind:'vid',url:'',file:{id,type:'video'},old:1})));
+      CNTP[r]=old.concat(keep);
+    }
+    openCount0(r);
+    if(cedOn()&&o&&cntHas(o)) try{ const el=$('csp_'+r); if(el) el.insertAdjacentHTML('afterend','<div class="hint">الصور والفيديو الحاليين ظاهرين — امسح اللي عايز تشيله بـ ✕ وصوّر أو نزّل مكانه، وبعدين «تم الجرد».</div>'); }catch(e){}
+  };
+})();
+</script>
 </body>
 </html>
 
