@@ -4678,9 +4678,9 @@ function pdf1InGo(){ const I=PDF1_IN; if(!I) return;
 <script>
 /* ced1 (17 ديسمبر): «تعديل الجرد» بيعرض صور وفيديوهات الجرد الحالية — مسؤول الجرد (محمد ماهر) يمسح أي فيديو/صورة بـ ✕ وينزل مكانه واحد تاني.
    الملفات اللي بتفضل بتتبعت مع الجديدة، والسيرفر بيحفظ القايمة زي ما هي (من غير تغيير في factory-api). المحذوف بيفضل في المخزن نسخة احتياطية.
-   CED_ALL=false = على شاشة المدير و«جرّب كـ» بس */
+   CED_ALL=false = على شاشة المدير و«جرّب كـ» بس — (17 ديسمبر 2م) اتفتح لمحمد ماهر */
 const CED_ALL=false;
-function cedOn(){ try{ return CED_ALL || (D&&D.user&&D.user.role==='admin') || String((BOOT&&BOOT.k)||'').includes('~'); }catch(e){ return false; } }
+function cedOn(){ try{ return CED_ALL || (D&&D.user&&(D.user.role==='admin'||D.user.role==='loader'||D.user.name==='محمد ماهر')) || String((BOOT&&BOOT.k)||'').includes('~'); }catch(e){ return false; } }
 (function(){
   const openCount0=openCount;
   openCount=function(r){
