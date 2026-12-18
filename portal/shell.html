@@ -70,7 +70,8 @@ const APPS=[
 let KEYS={fac:'',dyna:''},cur=null;const frames={};
 
 // الأكواد: من الجهاز (لو التطبيق اتفتح عليه قبل كده) أو من حسابك على السيرفر
-function localKeys(){const c=J('ptl_cr')||{};KEYS.fac=LS.get('ma_factory_orders_k')||c.fac||'';KEYS.dyna=LS.get('dyna_k')||c.dyna||''}
+// الأولوية لأكوادك المحفوظة على السيرفر (المتصفح ممكن يكون عليه كود موظف تاني اتجرّب عليه)
+function localKeys(){const c=J('ptl_cr')||{};KEYS.fac=c.fac||LS.get('ma_factory_orders_k')||'';KEYS.dyna=c.dyna||LS.get('dyna_k')||''}
 async function visToken(){
   const s=J('mv_sb_sess');const c=(J('ptl_cr')||{}).vis;
   const src=s&&s.rt?{k:'mv_sb_sess',o:s}:(c&&c.rt?{k:'ptl',o:c}:null);if(!src)return null;
@@ -82,12 +83,11 @@ async function visToken(){
   return n.at;
 }
 async function serverKeys(){
-  if(KEYS.fac&&KEYS.dyna)return;
   try{const t=await visToken();if(!t)return;
     const r=await fetch(VIS_URL+'/rest/v1/rpc/portal_get',{method:'POST',headers:{apikey:VIS_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});
     if(!r.ok)return;const k=await r.json()||{};
-    if(!KEYS.fac&&k.fac){KEYS.fac=k.fac;LS.set('ma_factory_orders_k',k.fac)}
-    if(!KEYS.dyna&&k.dyna){KEYS.dyna=k.dyna;LS.set('dyna_k',k.dyna)}
+    if(k.fac)KEYS.fac=k.fac;
+    if(k.dyna)KEYS.dyna=k.dyna;
   }catch(e){}
 }
 
@@ -120,6 +120,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 // لما ترجع للبوابة بعد ما دخلت قسم المشاريع، نحاول نجيب الأكواد
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&(!KEYS.fac||!KEYS.dyna)){await serverKeys();drawList()}});
 setInterval(async()=>{if(!KEYS.fac||!KEYS.dyna){await serverKeys();drawList()}},20000);
+// لو الأكواد اتعدلت من الملخص، نفتح التطبيقات بالأكواد الجديدة
+addEventListener('storage',e=>{if(e.key==='ptl_cr'){const o={...KEYS};localKeys();['fac','dyna'].forEach(k=>{if(o[k]!==KEYS[k]&&frames[k]){frames[k].remove();delete frames[k];if(cur===k)open(k)}})}});
 
 (async()=>{localKeys();await serverKeys();drawList();
   const last=LS.get('shell_last');const first=APPS.some(a=>a.id===last)?last:(KEYS.fac?'fac':'vis');open(first)})();
