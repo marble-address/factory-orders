@@ -147,7 +147,19 @@ function dynaJsonp(fn,args){return new Promise((res,rej)=>{
   document.head.appendChild(s);
 })}
 async function readDyna(){return await dynaJsonp('apiInit',[CR.dyna])}
+// جلسة تطبيق قسم المشاريع المفتوحة على نفس المتصفح (بنستخدمها بدل كلمة المرور، ونرجّع التجديد ليها)
+const VSK='mv_sb_sess';
+const vsGet=()=>{try{return JSON.parse(localStorage.getItem(VSK)||'null')}catch(e){return null}};
 async function visTok(){
+  if(CR.vis&&CR.vis.shared){
+    const s=vsGet();if(!s||!s.rt)throw new Error('دخول قسم المشاريع على الجهاز ده اتقفل — ادخل بكلمة المرور');
+    if(s.at&&Date.now()<s.exp-5*60e3)return s.at;
+    const r=await fetch(VIS_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:VIS_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.rt})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.access_token)throw new Error('دخول قسم المشاريع على الجهاز ده انتهى — افتح تطبيق قسم المشاريع مرة أو ادخل بكلمة المرور');
+    const n=Object.assign({},s,{at:j.access_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000});try{localStorage.setItem(VSK,JSON.stringify(n))}catch(e){}
+    return n.at;
+  }
   const v=CR.vis;if(!v||!v.rt)throw new Error('سجّل دخول قسم المشاريع');
   if(v.at&&Date.now()<v.exp-5*60e3)return v.at;
   const r=await fetch(VIS_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:VIS_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:v.rt})});
@@ -244,10 +256,10 @@ function buildRegistry(F,D,V){
 }
 
 // ============ التحميل ============
-let DB=null,tab=ls.get('tab','home'),filt={},q='',LOADING=false,LAST=0;
+let DB=null,tab=ls.get('tab','home'),filt={},q='',LOADING=false,LAST=0,KCHK=false;
 async function loadAll(){
   if(LOADING||!CR.vis)return;LOADING=true;srcBar();
-  try{await pullKeys()}catch(e){}
+  try{await pullKeys();KCHK=true}catch(e){}
   const jobs={fac:CR.fac?readFactory():null,dyna:CR.dyna?readDyna():null,vis:CR.vis?readVisits():null};
   const raw=ls.get('raw',{});
   for(const k of Object.keys(jobs)){
@@ -275,6 +287,7 @@ const STC={'تم التحميل':'','جاهز للتحميل':'p-blu','قيد ا
 function draw(keep){
   $('#nav').innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t===tab?'on':''}"><i>${TN[t][1]}</i>${TN[t][0]}</button>`).join('');
   if(!CR.vis){$('#app').innerHTML=setup();return}
+  if(KCHK&&!CR.fac&&!CR.dyna){$('#app').innerHTML=keysForm('',true);return}
   if(!DB){$('#app').innerHTML='<div class="empty">جاري التحميل…</div>';return}
   const y=scrollY;$('#app').innerHTML={home,cust,fac,dyna,field,link}[tab]();if(keep)scrollTo(0,y);else scrollTo(0,0);
 }
@@ -406,7 +419,15 @@ function setup(err){
   ${err?`<div class="err">${esc(err)}</div>`:''}
   <div class="card fld"><label for="cu">اليوزر</label><input id="cu" autocomplete="username" autocapitalize="off" dir="ltr" value="${esc((CR.vis&&CR.vis.u)||'mahmoud')}">
    <label for="cp">كلمة المرور</label><input id="cp" type="password" autocomplete="current-password" dir="ltr">
-   <button class="btn" id="go">دخول</button></div>`;
+   <button class="btn" id="go">دخول</button></div>
+  ${(()=>{const s=vsGet();return s&&s.rt&&s.email?`<div class="card"><div class="mut" style="margin-bottom:6px">أو من غير كلمة مرور: تطبيق قسم المشاريع مفتوح على الجهاز ده بحساب <span dir="ltr">${esc(String(s.email).split('@')[0])}</span></div><button class="btn o" id="goshared">دخول بنفس الحساب</button></div>`:''})()}`;
+}
+async function doShared(){
+  const s=vsGet();if(!s)return;
+  CR.vis={shared:true,u:String(s.email||'').split('@')[0]};ls.set('cr',CR);
+  try{await visTok();const has=await pullKeys();if(!has){$('#app').innerHTML=keysForm('',true);return}}
+  catch(e){CR.vis=null;ls.set('cr',CR);$('#app').innerHTML=setup(e.message);return}
+  closeSheet();DB=null;draw();loadAll();
 }
 // لو فيتو أو الديانة مفتوحين قبل كده على نفس المتصفح، الكود محفوظ فيه — نملاه لوحده
 const appKey=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -447,8 +468,9 @@ function closeSheet(){$('#sheet').classList.remove('on')}
 
 document.addEventListener('click',e=>{
   if(e.target.id==='sheet'){closeSheet();return}
-  const t=e.target.closest('[data-t],[data-go],[data-c],[data-f],[data-x],[data-rv],[data-edit],[data-out],[data-clr],#go,#savek,#ref,#set');if(!t)return;
+  const t=e.target.closest('[data-t],[data-go],[data-c],[data-f],[data-x],[data-rv],[data-edit],[data-out],[data-clr],#go,#goshared,#savek,#ref,#set');if(!t)return;
   if(t.id==='go')doSetup();
+  else if(t.id==='goshared')doShared();
   else if(t.id==='savek')saveKeys();
   else if(t.id==='ref')loadAll();
   else if(t.id==='set')settings();
