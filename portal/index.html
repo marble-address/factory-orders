@@ -408,12 +408,16 @@ function setup(err){
    <label for="cp">كلمة المرور</label><input id="cp" type="password" autocomplete="current-password" dir="ltr">
    <button class="btn" id="go">دخول</button></div>`;
 }
+// لو فيتو أو الديانة مفتوحين قبل كده على نفس المتصفح، الكود محفوظ فيه — نملاه لوحده
+const appKey=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 function keysForm(err,first){
+  const kf=CR.fac||appKey('ma_factory_orders_k'),kd=CR.dyna||appKey('dyna_k'),auto=(!CR.fac&&kf)||(!CR.dyna&&kd);
   return `<h2>${first?'خطوة أخيرة — مرة واحدة بس':'أكواد التطبيقات'}</h2>
   <div class="mut" style="margin:0 2px 12px">${first?'اكتب كودك في المصنع والديانة مرة واحدة. هيتحفظوا على السيرفر في حسابك انت بس (محدش غيرك يقدر يقراهم)، وبعد كده أي جهاز تدخل منه بيوزرك بيجيبهم لوحده.':'لو غيّرت كود في المصنع أو الديانة، عدّله هنا ويتحفظ لكل أجهزتك.'}</div>
   ${err?`<div class="err">${esc(err)}</div>`:''}
-  <div class="card fld"><label for="cf">كود دخولك في تطبيق المصنع «فيتو»</label><input id="cf" autocomplete="off" autocapitalize="off" dir="ltr" value="${esc(CR.fac)}">
-   <label for="cd">كود دخولك في تطبيق الديانة</label><input id="cd" autocomplete="off" autocapitalize="off" dir="ltr" value="${esc(CR.dyna)}">
+  <div class="card fld"><label for="cf">كود دخولك في تطبيق المصنع «فيتو»</label><input id="cf" autocomplete="off" autocapitalize="off" dir="ltr" value="${esc(kf)}">
+   <label for="cd">كود دخولك في تطبيق الديانة</label><input id="cd" autocomplete="off" autocapitalize="off" dir="ltr" value="${esc(kd)}">
+   ${auto?'<div class="mut" style="margin-bottom:6px">✓ لقيت الكود محفوظ على المتصفح ده من التطبيق — اتأكد ودوس حفظ</div>':''}
    <button class="btn" id="savek">حفظ</button></div>`;
 }
 async function doSetup(){
