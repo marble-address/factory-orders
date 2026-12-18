@@ -168,6 +168,14 @@ async function visQ(col,f){
   if(!r.ok)throw new Error(/permission/.test(t)?'الحساب ده مش مدير':'قسم المشاريع مش بيرد');
   return j||[];
 }
+async function visRpc(fn,body){
+  const tok=await visTok();
+  const r=await fetch(VIS_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:VIS_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(!r.ok)throw new Error('السيرفر مش بيرد — جرّب تاني');
+  return j;
+}
+async function pullKeys(){const k=await visRpc('portal_get')||{};CR.fac=k.fac||'';CR.dyna=k.dyna||'';ls.set('cr',CR);return !!(CR.fac||CR.dyna)}
 async function readVisits(){
   const [visits,att,users]=await Promise.all([visQ('visits'),visQ('attendance'),visQ('users')]);
   const cut=Date.now()-120*864e5;
@@ -238,7 +246,8 @@ function buildRegistry(F,D,V){
 // ============ التحميل ============
 let DB=null,tab=ls.get('tab','home'),filt={},q='',LOADING=false,LAST=0;
 async function loadAll(){
-  if(LOADING)return;LOADING=true;srcBar();
+  if(LOADING||!CR.vis)return;LOADING=true;srcBar();
+  try{await pullKeys()}catch(e){}
   const jobs={fac:CR.fac?readFactory():null,dyna:CR.dyna?readDyna():null,vis:CR.vis?readVisits():null};
   const raw=ls.get('raw',{});
   for(const k of Object.keys(jobs)){
@@ -265,7 +274,7 @@ const TN={home:['الرئيسية','⌂'],cust:['العملاء','◉'],fac:['ا
 const STC={'تم التحميل':'','جاهز للتحميل':'p-blu','قيد التصنيع':'p-amb','في الموعد':'p-amb','متأخر':'p-red','بانتظار موعد المصنع':'p-red','ملغي':'p-mut'};
 function draw(keep){
   $('#nav').innerHTML=TABS.map(t=>`<button data-t="${t}" class="${t===tab?'on':''}"><i>${TN[t][1]}</i>${TN[t][0]}</button>`).join('');
-  if(!CR.fac&&!CR.dyna&&!CR.vis){$('#app').innerHTML=setup();return}
+  if(!CR.vis){$('#app').innerHTML=setup();return}
   if(!DB){$('#app').innerHTML='<div class="empty">جاري التحميل…</div>';return}
   const y=scrollY;$('#app').innerHTML={home,cust,fac,dyna,field,link}[tab]();if(keep)scrollTo(0,y);else scrollTo(0,0);
 }
@@ -392,43 +401,58 @@ function link(){
 
 // ============ الدخول والإعدادات ============
 function setup(err){
-  return `<h2>تفعيل البوابة على الموبايل ده</h2>
-  <div class="mut" style="margin:0 2px 12px">البوابة بتقرا بس من التلات تطبيقات بدخولك انت. اللي هتكتبه بيتحفظ على الجهاز ده بس.</div>
+  return `<h2>دخول البوابة</h2>
+  <div class="mut" style="margin:0 2px 12px">ادخل بيوزر وكلمة مرور تطبيق قسم المشاريع. البوابة بتقرا بس من التلات تطبيقات.</div>
+  ${err?`<div class="err">${esc(err)}</div>`:''}
+  <div class="card fld"><label for="cu">اليوزر</label><input id="cu" autocomplete="username" autocapitalize="off" dir="ltr" value="${esc((CR.vis&&CR.vis.u)||'mahmoud')}">
+   <label for="cp">كلمة المرور</label><input id="cp" type="password" autocomplete="current-password" dir="ltr">
+   <button class="btn" id="go">دخول</button></div>`;
+}
+function keysForm(err,first){
+  return `<h2>${first?'خطوة أخيرة — مرة واحدة بس':'أكواد التطبيقات'}</h2>
+  <div class="mut" style="margin:0 2px 12px">${first?'اكتب كودك في المصنع والديانة مرة واحدة. هيتحفظوا على السيرفر في حسابك انت بس (محدش غيرك يقدر يقراهم)، وبعد كده أي جهاز تدخل منه بيوزرك بيجيبهم لوحده.':'لو غيّرت كود في المصنع أو الديانة، عدّله هنا ويتحفظ لكل أجهزتك.'}</div>
   ${err?`<div class="err">${esc(err)}</div>`:''}
   <div class="card fld"><label for="cf">كود دخولك في تطبيق المصنع «فيتو»</label><input id="cf" autocomplete="off" autocapitalize="off" dir="ltr" value="${esc(CR.fac)}">
    <label for="cd">كود دخولك في تطبيق الديانة</label><input id="cd" autocomplete="off" autocapitalize="off" dir="ltr" value="${esc(CR.dyna)}">
-   <label for="cu">يوزر قسم المشاريع</label><input id="cu" autocomplete="username" autocapitalize="off" dir="ltr" value="${esc((CR.vis&&CR.vis.u)||'mahmoud')}">
-   <label for="cp">كلمة مرور قسم المشاريع ${CR.vis?'(سيبها فاضية لو مش هتغيرها)':''}</label><input id="cp" type="password" autocomplete="current-password" dir="ltr">
-   <button class="btn" id="go">دخول</button></div>`;
+   <button class="btn" id="savek">حفظ</button></div>`;
 }
 async function doSetup(){
-  const f=$('#cf').value.trim(),d=$('#cd').value.trim().toLowerCase().replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)),u=$('#cu').value.trim(),p=$('#cp').value;
+  const u=$('#cu').value.trim(),p=$('#cp').value;
   const btn=$('#go');btn.innerHTML='<span class="spin"></span>';
-  CR.fac=f;CR.dyna=d;
-  try{ if(p)CR.vis=await visLogin(u,p); }catch(e){btn.textContent='دخول';$('#app').innerHTML=setup(e.message);return}
-  if(!CR.fac&&!CR.dyna&&!CR.vis){btn.textContent='دخول';$('#app').innerHTML=setup('اكتب كود واحد على الأقل');return}
-  ls.set('cr',CR);closeSheet();DB=null;draw();loadAll();
+  if(!u||!p){$('#app').innerHTML=setup('اكتب اليوزر وكلمة المرور');return}
+  try{CR.vis=await visLogin(u,p);ls.set('cr',CR);const has=await pullKeys();
+    if(!has){$('#app').innerHTML=keysForm('',true);return}
+  }catch(e){CR.vis=null;$('#app').innerHTML=setup(e.message);return}
+  closeSheet();DB=null;draw();loadAll();
+}
+async function saveKeys(){
+  const f=$('#cf').value.trim(),d=$('#cd').value.trim().toLowerCase().replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x));
+  if(!f&&!d){$('#app').innerHTML=keysForm('اكتب كود واحد على الأقل',true);return}
+  $('#savek').innerHTML='<span class="spin"></span>';
+  try{await visRpc('portal_set',{p_fac:f,p_dyna:d});CR.fac=f;CR.dyna=d;ls.set('cr',CR)}catch(e){$('#app').innerHTML=keysForm(e.message,true);return}
+  DB=null;draw();loadAll();
 }
 function settings(){
   $('#sh').innerHTML=`<div class="shh"><div class="m"><div>الإعدادات</div><div class="mut">البوابة قراءة بس — مش بتغيّر حاجة في التطبيقات</div></div><button class="x" data-x aria-label="إغلاق">✕</button></div>
    <div class="card">${[['fac','المصنع'],['dyna','الديانة'],['vis','قسم المشاريع']].map(([k,n])=>`<div class="row" style="cursor:default"><div class="m"><div>${n}</div><div class="mut">${SRC[k].st==='ok'?'متصل ✓':SRC[k].st==='err'?'مش متصل — '+esc(SRC[k].err):SRC[k].st==='off'?'مش متفعّل':'…'}</div></div></div>`).join('')}</div>
-   <button class="btn o" data-edit>تعديل الأكواد / الدخول</button>
-   <button class="btn o" data-out style="color:var(--red);border-color:var(--red)">خروج ومسح البيانات من الجهاز ده</button>`;
+   <button class="btn o" data-edit>تعديل أكواد المصنع والديانة</button>
+   <button class="btn o" data-out style="color:var(--red);border-color:var(--red)">خروج من الجهاز ده</button>`;
   $('#sheet').classList.add('on');
 }
 function closeSheet(){$('#sheet').classList.remove('on')}
 
 document.addEventListener('click',e=>{
   if(e.target.id==='sheet'){closeSheet();return}
-  const t=e.target.closest('[data-t],[data-go],[data-c],[data-f],[data-x],[data-rv],[data-edit],[data-out],[data-clr],#go,#ref,#set');if(!t)return;
+  const t=e.target.closest('[data-t],[data-go],[data-c],[data-f],[data-x],[data-rv],[data-edit],[data-out],[data-clr],#go,#savek,#ref,#set');if(!t)return;
   if(t.id==='go')doSetup();
+  else if(t.id==='savek')saveKeys();
   else if(t.id==='ref')loadAll();
   else if(t.id==='set')settings();
   else if(t.dataset.t){tab=t.dataset.t;ls.set('tab',tab);q='';draw()}
   else if(t.dataset.go){tab=t.dataset.go;ls.set('tab',tab);draw()}
   else if(t.dataset.f){const [k,v]=t.dataset.f.split(':');filt[k]=v;draw(true)}
   else if(t.dataset.x!==undefined)closeSheet();
-  else if(t.dataset.edit!==undefined){closeSheet();$('#app').innerHTML=setup()}
+  else if(t.dataset.edit!==undefined){closeSheet();$('#app').innerHTML=keysForm('',false)}
   else if(t.dataset.out!==undefined){['cr','raw','rev','tab'].forEach(ls.del);CR={fac:'',dyna:'',vis:null};DB=null;closeSheet();draw()}
   else if(t.dataset.clr!==undefined){ls.del('rev');build(ls.get('raw',{}));draw(true)}
   else if(t.dataset.rv){const p=t.dataset.rv.split('|'),v=p.pop(),k=p.join('|');const r=ls.get('rev',{});r[k]=v;ls.set('rev',r);build(ls.get('raw',{}));draw(true)}
@@ -442,9 +466,9 @@ setInterval(()=>{if(!document.hidden)loadAll()},120000);
 // أول فتح: من آخر بيانات محفوظة فورًا، وبعدين تحديث من التطبيقات
 srcBar();
 const cached=ls.get('raw',null);
-if(cached&&(CR.fac||CR.dyna||CR.vis)){try{build(cached)}catch(e){}}
+if(cached&&CR.vis){try{build(cached)}catch(e){}}
 draw();
-if(CR.fac||CR.dyna||CR.vis)loadAll();
+if(CR.vis)loadAll();
 }
 </script>
 </body>
