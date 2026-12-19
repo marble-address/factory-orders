@@ -450,7 +450,7 @@ body.scr .fab{pointer-events:none;opacity:.5}
 /* wov1 (19 ديسمبر): أمر التشغيل على الكارت + العارض الداخلي */
 .wor{display:flex;align-items:center;gap:10px;margin-top:9px;background:#F3F7F4;border:1px solid #D5E4DA;border-radius:12px;padding:6px 8px 6px 6px}
 .wot{position:relative;width:46px;height:46px;flex:none;border-radius:8px;background:#fff;border:1px solid #E2E2DC;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px}
-.wot img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}.wot img.on{opacity:1}
+.wot img{width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .2s}.ph img[data-wot]{object-position:top}.wot img.on{opacity:1}
 .wot b{position:absolute;bottom:2px;left:2px;background:var(--gold,#B59433);color:#fff;font-size:10px;font-weight:400;border-radius:8px;padding:0 5px;line-height:15px}
 .wtx{flex:1;font-size:14px;color:#065A36;line-height:1.3}.wtx small{display:block;font-size:12px;color:#5C8A6C}
 .wgo{background:#065A36;color:#fff;border-radius:10px;padding:6px 14px;font-size:13px}
@@ -2112,7 +2112,7 @@ var NOTX_ALL=true;/* 18 ديسمبر: من غير تحويل صور Supabase (ت
 function thumbUrl(id,w){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0){ const p=String(id).slice(3); /* 11 ديسمبر: صورة مصغّرة من Supabase في القوائم، والأصل في العرض الكامل */ return (!NOTX()&&/\.(jpe?g|png|webp)$/i.test(p)&&(!w||w<1000))?window.SBF.replace('/object/public/','/render/image/public/')+p+'?width='+(w||400)+'&resize=contain&quality=60':window.SBF+p; } return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400); }
 function bigUrl(id){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0) return window.SBF+String(id).slice(3); return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w2000'; }
 /* wov1 (19 ديسمبر): أمر التشغيل ظاهر على الكارت + عارض داخلي سريع — الصور المصغّرة بتتعمل على الموبايل نفسه (من غير أي تحويل من Supabase) وبتتحفظ فيه */
-var WOV_ALL=false;function WOF(){try{return WOV_ALL||role()==='admin'||String((BOOT&&BOOT.k)||'').includes('~');}catch(e){return WOV_ALL;}}
+var WOV_ALL=true;/* wov3 (19 ديسمبر): للكل */function WOF(){try{return WOV_ALL||role()==='admin'||String((BOOT&&BOOT.k)||'').includes('~');}catch(e){return WOV_ALL;}}
 var WOT={m:new Map(),q:[],busy:0,seen:new Set(),n:0,db:null};
 /* wov2: أوامر التشغيل الـ PDF تترسم جوه التطبيق صورة واحدة (الصفحات تحت بعض) وتتحفظ على الموبايل */
 var WOP=new Map();
@@ -2136,10 +2136,16 @@ function wotMake(id){ return new Promise(res=>{ const im=new Image(); im.crossOr
   im.onload=()=>{ try{ const k=Math.min(1,180/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); const d=c.toDataURL('image/jpeg',0.6); c.width=c.height=0; res(d); }catch(e){ res(null); } };
   im.onerror=()=>res(null); if(wotPdf(id)) wovPdf(id).then(d=>{ if(d) im.src=d; else res(null); }); else im.src=bigUrl(id); }); }
 function wotPump(){ while(WOT.busy<2&&WOT.q.length){ const id=WOT.q.shift(); WOT.busy++;
-  wotGet(id).then(v=>v||(WOT.n++<60?wotMake(id).then(d=>{ if(d) wotPut(id,d); return d; }):null)).then(v=>{ if(v){ WOT.m.set(id,v); wotPaint(id); } }).finally(()=>{ WOT.busy--; wotPump(); }); } }
+  wotGet(id).then(v=>v||(WOT.n++<40?wotMake(id).then(d=>{ if(d) wotPut(id,d); return d; }):null)).then(v=>{ if(v){ WOT.m.set(id,v); wotPaint(id); } }).finally(()=>{ WOT.busy--; wotPump(); }); } }
 function wotNeed(id){ if(!id||WOT.m.has(id)||WOT.seen.has(id)||!wotCan(id)||isLocalPh(id)) return; WOT.seen.add(id); WOT.q.push(id); setTimeout(wotPump,400); }
+/* wov3: الصورة الصغيرة بتتعمل بس للكروت اللي قدّام الشخص على الشاشة (مش كل الطلبات) + الصور المحفوظة تتقري مرة واحدة أول ما التطبيق يفتح */
+(function(){ try{
+  const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ io.unobserve(e.target); wotNeed(e.target.getAttribute('data-wot')); } }),{rootMargin:'400px 0px'}):null;
+  let t=0; const scan=()=>{ t=0; document.querySelectorAll('img[data-wot]:not([data-woo])').forEach(im=>{ im.setAttribute('data-woo','1'); const id=im.getAttribute('data-wot'); if(WOT.m.has(id)){ wotPaint(id); return; } io?io.observe(im):wotNeed(id); }); };
+  new MutationObserver(()=>{ if(!t) t=requestAnimationFrame(scan); }).observe(document.documentElement,{childList:true,subtree:true});
+  wotDb().then(db=>{ if(!db) return; const st=db.transaction('t').objectStore('t'), rq=st.openCursor(); rq.onsuccess=()=>{ const c=rq.result; if(!c){ document.querySelectorAll('img[data-wot]').forEach(im=>wotPaint(im.getAttribute('data-wot'))); return; } const k=String(c.key); if(k.indexOf('p:')!==0&&!WOT.m.has(k)) WOT.m.set(k,c.value); c.continue(); }; });
+}catch(e){} })();
 function woRow(o){ const ids=(o.photos||[]); if(!ids.length) return ''; const first=ids.find(wotCan)||ids[0], n=ids.length;
-  wotNeed(first); ids.forEach(wotNeed);
   const v=isLocalPh(first)&&!isLocalPdf(first)?first:WOT.m.get(first);
   return '<div class="wor" onclick="event.stopPropagation();viewPhotos('+o.row+',0)"><div class="wot">'+(wotCan(first)||(isLocalPh(first)&&!isLocalPdf(first))?'<img data-wot="'+esc(first)+'" class="'+(v?'on':'')+'" src="'+(v||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')+'" alt="">':'<span>📄</span>')+(n>1?'<b>'+n+'</b>':'')+'</div><div class="wtx">أمر التشغيل<small>'+(n===1?'صورة واحدة':n===2?'صورتين':n+' صور')+'</small></div><span class="wgo">فتح</span></div>'; }
 /* العارض الداخلي: يفتح فوق التطبيق، تكبير بصباعين / ضغطتين، سحب بين الصور */
@@ -2225,7 +2231,7 @@ function drawPH(){
 }
 function photosBlock(o, edit){
   const ids=o.photos||[];
-  return '<div class="ph">'+ids.map((id,i)=>'<div class="t" onclick="viewPhotos('+o.row+','+i+')">'+(isLocalPdf(id)?'<div class="pdft">📄 PDF</div>':'<img src="'+thumbUrl(id)+'" loading="lazy">')+(isLocalPh(id)?'<span class="phup">⏳</span>':'')+(edit&&ids.length>1&&!isLocalPh(id)?'<button type="button" class="x" onclick="event.stopPropagation();delPhoto('+o.row+',\''+esc(id)+'\')">✕</button>':'')+'</div>').join('')+'</div>';
+  return '<div class="ph">'+ids.map((id,i)=>'<div class="t" onclick="viewPhotos('+o.row+','+i+')">'+(isLocalPdf(id)?'<div class="pdft">📄 PDF</div>':(WOF()&&wotCan(id)?'<img data-wot="'+esc(id)+'" src="'+(WOT.m.get(id)||(wotPdf(id)?'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==':thumbUrl(id)))+'" loading="lazy">':'<img src="'+thumbUrl(id)+'" loading="lazy">'))+(isLocalPh(id)?'<span class="phup">⏳</span>':'')+(edit&&ids.length>1&&!isLocalPh(id)?'<button type="button" class="x" onclick="event.stopPropagation();delPhoto('+o.row+',\''+esc(id)+'\')">✕</button>':'')+'</div>').join('')+'</div>';
 }
 async function delPhoto(row,id){
   if (!confirm('تمسح الصورة دي من أمر التشغيل؟')) return;
