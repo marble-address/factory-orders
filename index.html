@@ -462,6 +462,7 @@ body.scr .fab{pointer-events:none;opacity:.5}
 #wov .wvs{flex:0 0 100%;scroll-snap-align:center;position:relative;padding:0 12px;display:flex}
 #wov .wvz{flex:1;background:#fff;border:1px solid #E2E2DC;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:pan-x pan-y}
 #wov .wvz img{max-width:100%;max-height:100%;transform-origin:center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wov .wvz.tall{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}#wov .wvz.tall img{width:100%;max-height:none;display:block}
 #wov .wvl{position:absolute;top:10px;right:22px;font-size:12px;background:#fff;border-radius:10px;padding:2px 9px;color:#555}
 #wov .wvp{margin:auto;text-align:center;font-size:18px;color:#065A36;line-height:2}
 #wov .wvd{text-align:center;padding:8px 0 0;min-height:18px}#wov .wvd i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#C9CFC9;margin:0 3px}#wov .wvd i.on{background:#065A36}
@@ -2113,6 +2114,19 @@ function bigUrl(id){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')
 /* wov1 (19 ديسمبر): أمر التشغيل ظاهر على الكارت + عارض داخلي سريع — الصور المصغّرة بتتعمل على الموبايل نفسه (من غير أي تحويل من Supabase) وبتتحفظ فيه */
 var WOV_ALL=false;function WOF(){try{return WOV_ALL||role()==='admin'||String((BOOT&&BOOT.k)||'').includes('~');}catch(e){return WOV_ALL;}}
 var WOT={m:new Map(),q:[],busy:0,seen:new Set(),n:0,db:null};
+/* wov2: أوامر التشغيل الـ PDF تترسم جوه التطبيق صورة واحدة (الصفحات تحت بعض) وتتحفظ على الموبايل */
+var WOP=new Map();
+function wotPdf(id){ return isLocalPdf(id)||/\.pdf$/i.test(String(id||'')); }
+function wotCan(id){ return wotIsImg(id)||(wotPdf(id)&&!isLocalPh(id)); }
+function wovPdf(id){ if(WOP.has(id)) return WOP.get(id); const loc=isLocalPh(id), key='p:'+id;
+  const p=(loc?Promise.resolve(null):wotGet(key)).then(hit=>hit||pdf1Lib().then(async lib=>{
+    const data=loc?pdf1Bytes(id):new Uint8Array(await fetch(fileUrl(id)).then(r=>{ if(!r.ok) throw new Error('pdf '+r.status); return r.arrayBuffer(); }));
+    const doc=await lib.getDocument({data}).promise, n=Math.min(doc.numPages,5), W=1400, cs=[];
+    for(let i=1;i<=n;i++){ const pg=await doc.getPage(i); const v0=pg.getViewport({scale:1}); const v=pg.getViewport({scale:Math.min(3,W/v0.width)}); const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:v,intent:'print'}).promise; cs.push(c); }
+    const gap=16, w=Math.max(...cs.map(c=>c.width)), h=cs.reduce((a,c)=>a+c.height,0)+gap*(cs.length-1), o=document.createElement('canvas'); o.width=w; o.height=h; const ox=o.getContext('2d'); ox.fillStyle='#E2E2DC'; ox.fillRect(0,0,w,h);
+    let y=0; cs.forEach(c=>{ ox.drawImage(c,(w-c.width)/2,y); y+=c.height+gap; c.width=c.height=0; });
+    const out=o.toDataURL('image/jpeg',0.82); o.width=o.height=0; try{ doc.destroy(); }catch(e){} if(!loc) wotPut(key,out); return out; })).catch(()=>{ WOP.delete(id); return null; });
+  WOP.set(id,p); return p; }
 function wotIsImg(id){ const s=String(id||''); return !isLocalPdf(id)&&!/\.pdf$/i.test(s)&&(s.indexOf('sb:')===0?/\.(jpe?g|png|webp)$/i.test(s):isLocalPh(id)); }
 function wotDb(){ if(WOT.db) return WOT.db; WOT.db=new Promise(r=>{ try{ const q=indexedDB.open('ma-wot',1); q.onupgradeneeded=()=>q.result.createObjectStore('t'); q.onsuccess=()=>r(q.result); q.onerror=()=>r(null); }catch(e){ r(null); } }); return WOT.db; }
 function wotGet(id){ return wotDb().then(db=>db?new Promise(r=>{ try{ const g=db.transaction('t').objectStore('t').get(id); g.onsuccess=()=>r(g.result||null); g.onerror=()=>r(null); }catch(e){ r(null); } }):null); }
@@ -2120,26 +2134,29 @@ function wotPut(id,v){ wotDb().then(db=>{ try{ if(db) db.transaction('t','readwr
 function wotPaint(id){ const v=WOT.m.get(id); if(!v) return; document.querySelectorAll('img[data-wot]').forEach(e=>{ if(e.getAttribute('data-wot')===id && e.src!==v){ e.src=v; e.classList.add('on'); } }); }
 function wotMake(id){ return new Promise(res=>{ const im=new Image(); im.crossOrigin='anonymous'; im.decoding='async';
   im.onload=()=>{ try{ const k=Math.min(1,180/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); const d=c.toDataURL('image/jpeg',0.6); c.width=c.height=0; res(d); }catch(e){ res(null); } };
-  im.onerror=()=>res(null); im.src=bigUrl(id); }); }
+  im.onerror=()=>res(null); if(wotPdf(id)) wovPdf(id).then(d=>{ if(d) im.src=d; else res(null); }); else im.src=bigUrl(id); }); }
 function wotPump(){ while(WOT.busy<2&&WOT.q.length){ const id=WOT.q.shift(); WOT.busy++;
   wotGet(id).then(v=>v||(WOT.n++<60?wotMake(id).then(d=>{ if(d) wotPut(id,d); return d; }):null)).then(v=>{ if(v){ WOT.m.set(id,v); wotPaint(id); } }).finally(()=>{ WOT.busy--; wotPump(); }); } }
-function wotNeed(id){ if(!id||WOT.m.has(id)||WOT.seen.has(id)||!wotIsImg(id)||isLocalPh(id)) return; WOT.seen.add(id); WOT.q.push(id); setTimeout(wotPump,400); }
-function woRow(o){ const ids=(o.photos||[]); if(!ids.length) return ''; const first=ids.find(wotIsImg)||ids[0], n=ids.length;
+function wotNeed(id){ if(!id||WOT.m.has(id)||WOT.seen.has(id)||!wotCan(id)||isLocalPh(id)) return; WOT.seen.add(id); WOT.q.push(id); setTimeout(wotPump,400); }
+function woRow(o){ const ids=(o.photos||[]); if(!ids.length) return ''; const first=ids.find(wotCan)||ids[0], n=ids.length;
   wotNeed(first); ids.forEach(wotNeed);
   const v=isLocalPh(first)&&!isLocalPdf(first)?first:WOT.m.get(first);
-  return '<div class="wor" onclick="event.stopPropagation();viewPhotos('+o.row+',0)"><div class="wot">'+(wotIsImg(first)||isLocalPh(first)?'<img data-wot="'+esc(first)+'" class="'+(v?'on':'')+'" src="'+(v||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')+'" alt="">':'<span>📄</span>')+(n>1?'<b>'+n+'</b>':'')+'</div><div class="wtx">أمر التشغيل<small>'+(n===1?'صورة واحدة':n===2?'صورتين':n+' صور')+'</small></div><span class="wgo">فتح</span></div>'; }
+  return '<div class="wor" onclick="event.stopPropagation();viewPhotos('+o.row+',0)"><div class="wot">'+(wotCan(first)||(isLocalPh(first)&&!isLocalPdf(first))?'<img data-wot="'+esc(first)+'" class="'+(v?'on':'')+'" src="'+(v||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')+'" alt="">':'<span>📄</span>')+(n>1?'<b>'+n+'</b>':'')+'</div><div class="wtx">أمر التشغيل<small>'+(n===1?'صورة واحدة':n===2?'صورتين':n+' صور')+'</small></div><span class="wgo">فتح</span></div>'; }
 /* العارض الداخلي: يفتح فوق التطبيق، تكبير بصباعين / ضغطتين، سحب بين الصور */
 var WV=null;
+/* wov2 */
 function wovOpen(row,start){
   const o=find(row); if(!o) return; const ids=o.photos||[]; if(!ids.length) return;
   closeSheet(true); wovClose();
   const el=document.createElement('div'); el.id='wov';
   el.innerHTML='<div class="wvh"><button class="wvx" onclick="wovClose()" aria-label="إغلاق">✕</button><div class="wvt"><div>أمر التشغيل · <span class="ltr">'+esc(o.so||'بدون رقم')+'</span></div><small id="wvc"></small></div></div>'+
-    '<div class="wvk" id="wvk">'+ids.map((id,i)=>'<div class="wvs">'+(isLocalPdf(id)||/\.pdf$/i.test(String(id))?'<div class="wvp">📄 ملف PDF<br><span style="font-size:13px">'+(isLocalPh(id)?'جاري الرفع…':'افتحه من «مشاركة / حفظ»')+'</span></div>':'<div class="wvz"><img draggable="false" '+(isLocalPh(id)?'':'crossorigin="anonymous" ')+'src="'+(WOT.m.get(id)||'')+'" data-full="'+esc(bigUrl(id))+'" alt=""></div><div class="wvl">⏳</div>')+'</div>').join('')+'</div>'+
+    '<div class="wvk" id="wvk">'+ids.map((id,i)=>'<div class="wvs">'+(wotPdf(id)?'<div class="wvz"><img draggable="false" data-pdf="'+i+'" src="'+(WOT.m.get(id)||'')+'" alt=""></div><div class="wvl">⏳ جاري فتح أمر التشغيل…</div>':'<div class="wvz"><img draggable="false" '+(isLocalPh(id)?'':'crossorigin="anonymous" ')+'src="'+(WOT.m.get(id)||'')+'" data-full="'+esc(bigUrl(id))+'" alt=""></div><div class="wvl">⏳</div>')+'</div>').join('')+'</div>'+
     '<div class="wvd" id="wvd">'+(ids.length>1?ids.map((_,i)=>'<i></i>').join(''):'')+'</div><div class="wvhint">قرّب بصباعين أو ضغطتين'+(ids.length>1?' · اسحب يمين/شمال للصورة التانية':'')+'</div>'+
     '<div class="wvb"><button class="btn g" onclick="wovClose();openOrder('+row+')">تفاصيل الطلب</button><button class="btn ghost" id="wvsh" onclick="wovShare()">مشاركة / حفظ الصورة</button></div>';
   document.body.appendChild(el); WV={row,ids,i:0,el};
-  el.querySelectorAll('.wvz img').forEach(im=>{ const full=im.getAttribute('data-full'); const lo=im.parentNode.nextSibling;
+  el.querySelectorAll('.wvz img[data-pdf]').forEach(im=>{ const id=ids[+im.getAttribute('data-pdf')], lo=im.parentNode.nextSibling; if(!im.getAttribute('src')) im.style.visibility='hidden';
+    wovPdf(id).then(d=>{ if(!d){ if(lo) lo.textContent='الملف ما فتحش — النت؟'; return; } im.onload=()=>{ if(im.naturalHeight>im.naturalWidth*1.8) im.parentNode.classList.add('tall'); }; im.src=d; im.style.visibility=''; if(lo) lo.remove(); if(!WOT.m.has(id)) wotNeed(id); }); wovZoom(im); });
+  el.querySelectorAll('.wvz img:not([data-pdf])').forEach(im=>{ const full=im.getAttribute('data-full'); const lo=im.parentNode.nextSibling;
     const big=new Image(); if(!/^data:/.test(full)) big.crossOrigin='anonymous'; big.onload=()=>{ im.src=full; if(lo) lo.remove(); const id=WV&&WV.ids[[...el.querySelectorAll('.wvz img')].indexOf(im)]; if(id&&!WOT.m.has(id)) wotNeed(id); }; big.onerror=()=>{ if(lo) lo.textContent='الصورة ما فتحتش — النت؟'; }; big.src=full;
     if(!im.getAttribute('src')){ im.style.visibility='hidden'; big.addEventListener('load',()=>{ im.style.visibility=''; }); }
     wovZoom(im); });
