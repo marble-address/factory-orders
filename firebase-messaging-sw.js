@@ -1,7 +1,7 @@
 /* gh1 (10 ديسمبر): فتح فوري — صفحة التطبيق وملفاته بتتفتح من الموبايل على طول، والنسخة الجديدة بتتحدث في الخلفية */
 /* 11 ديسمبر: الإشعارات بقت Web Push من Supabase (من غير Firebase) */
 var CACHE = 'ma-factory-shell-v3';
-var MEDIA = 'ma-factory-media-v1';
+var MEDIA = 'ma-factory-media-v1'; /* wov1 */
 var LIBS = ['https://cdn.jsdelivr.net/npm/@supabase/', 'https://cdn.jsdelivr.net/npm/'];
 var BASE = '/factory-orders/';
 function isShell(u) {
@@ -23,7 +23,8 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   /* صور الطلبات المصغّرة: اتفتحت مرة = تفتح تاني على طول (الملفات أسماؤها ثابتة ومبتتغيرش) */
-  if (u.hostname.indexOf('.supabase.co') > 0 && u.pathname.indexOf('/storage/v1/render/image/public/') === 0 && !r.headers.get('range')) {
+  /* wov1 (19 ديسمبر): الصور الأصلية كمان (من غير تصغير Supabase) — صورة أمر التشغيل تتحمّل مرة واحدة وبعدها تفتح من الموبايل */
+  if (u.hostname.indexOf('.supabase.co') > 0 && (u.pathname.indexOf('/storage/v1/render/image/public/') === 0 || (u.pathname.indexOf('/storage/v1/object/public/factory-media/') === 0 && /\.(jpe?g|png|webp)$/i.test(u.pathname))) && !r.headers.get('range')) {
     e.respondWith(caches.open(MEDIA).then(function (c) { return c.match(r.url).then(function (hit) { return hit || fetch(r).then(function (res) { if (res && res.ok) c.put(r.url, res.clone()); return res; }); }); }));
     return;
   }

@@ -447,6 +447,26 @@ body.scr .fab{pointer-events:none;opacity:.5}
 .crp-a .ok{flex:2;background:#065A36}
 .ph .t .phup{position:absolute;bottom:4px;right:4px;background:rgba(255,255,255,.85);border-radius:10px;font-size:12px;padding:1px 5px}
 .ph .t .pdft{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:#FCEBE8;color:#C0352B;font-weight:600;font-size:13px}
+/* wov1 (19 ديسمبر): أمر التشغيل على الكارت + العارض الداخلي */
+.wor{display:flex;align-items:center;gap:10px;margin-top:9px;background:#F3F7F4;border:1px solid #D5E4DA;border-radius:12px;padding:6px 8px 6px 6px}
+.wot{position:relative;width:46px;height:46px;flex:none;border-radius:8px;background:#fff;border:1px solid #E2E2DC;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:20px}
+.wot img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}.wot img.on{opacity:1}
+.wot b{position:absolute;bottom:2px;left:2px;background:var(--gold,#B59433);color:#fff;font-size:10px;font-weight:400;border-radius:8px;padding:0 5px;line-height:15px}
+.wtx{flex:1;font-size:14px;color:#065A36;line-height:1.3}.wtx small{display:block;font-size:12px;color:#5C8A6C}
+.wgo{background:#065A36;color:#fff;border-radius:10px;padding:6px 14px;font-size:13px}
+#wov{position:fixed;inset:0;z-index:9999;background:#F6F4EE;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 0 calc(env(safe-area-inset-bottom) + 8px)}
+#wov .wvh{display:flex;align-items:center;gap:12px;padding:6px 14px 10px}
+#wov .wvx{width:42px;height:42px;border-radius:50%;border:0;background:#EDE8DA;font-size:18px;flex:none;cursor:pointer}
+#wov .wvt{flex:1;font-size:17px;font-weight:600}#wov .wvt small{display:block;font-size:13px;font-weight:400;color:#777}
+#wov .wvk{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}#wov .wvk::-webkit-scrollbar{display:none}
+#wov .wvs{flex:0 0 100%;scroll-snap-align:center;position:relative;padding:0 12px;display:flex}
+#wov .wvz{flex:1;background:#fff;border:1px solid #E2E2DC;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:pan-x pan-y}
+#wov .wvz img{max-width:100%;max-height:100%;transform-origin:center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wov .wvl{position:absolute;top:10px;right:22px;font-size:12px;background:#fff;border-radius:10px;padding:2px 9px;color:#555}
+#wov .wvp{margin:auto;text-align:center;font-size:18px;color:#065A36;line-height:2}
+#wov .wvd{text-align:center;padding:8px 0 0;min-height:18px}#wov .wvd i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#C9CFC9;margin:0 3px}#wov .wvd i.on{background:#065A36}
+#wov .wvhint{text-align:center;font-size:12px;color:#888;padding:2px 0}
+#wov .wvb{padding:0 12px}#wov .wvb .btn{margin-top:8px}#wov #wvsh{border:1px solid #065A36;color:#065A36;background:#fff}
 </style>
 </head>
 <body>
@@ -1191,9 +1211,9 @@ function card(o, quick, chipOv){
   if (o.whLoaded && o.driver) meta.push('🚚 '+esc(o.driver));
   if (!o.due && !o.done && o.sent) meta.push('أُرسل '+dm(o.sent));
   const photoCount = o.photoCount ?? o.photos?.length;
-  if (photoCount) meta.push('📄 '+photoCount);
+  if (photoCount && !WOF()) meta.push('📄 '+photoCount);
   return '<div class="oc k-'+k+(chipOv?' tdn':'')+'" data-due="'+(o.due||'')+'" onclick="openOrder('+o.row+')"><div class="r1"><span class="so">'+esc(o.so||'بدون رقم')+'</span><span class="wid">'+esc(o.wid)+'</span><span class="sp"></span><span class="chip'+(!chipOv&&!o.due&&!o.done&&!o.cancelled?' sm':'')+'">'+(chipOv||chipText(o))+'</span></div>'+
-    '<div class="cl">'+esc(o.client)+'</div>'+(meta.length?'<div class="r3">'+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>':'')+whNote(o)+ldBadge(o)+matChip(o)+pendChip(o)+(quick||'')+'</div>';
+    '<div class="cl">'+esc(o.client)+'</div>'+(meta.length?'<div class="r3">'+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>':'')+whNote(o)+ldBadge(o)+matChip(o)+pendChip(o)+(WOF()?woRow(o):'')+(WOF()&&quick?String(quick).replace(/<button class="gh" onclick="event\.stopPropagation\(\);viewPhotos\(\d+,0\)">📄 أمر التشغيل<\/button>/g,'').replace(/<div class="qb"><\/div>/g,''):(quick||''))+'</div>';
 }
 // علامة الرفع على كارت الطلب الجديد (جاري الرفع / ما اترفعش + إعادة)
 function pendChip(o){
@@ -2090,6 +2110,67 @@ const isLocalPdf=id=>String(id).startsWith('data:application/pdf');
 var NOTX_ALL=true;/* 18 ديسمبر: من غير تحويل صور Supabase (تخطّى الباقة) — تجربة على شاشة المدير الأول */function NOTX(){try{return NOTX_ALL||!!(typeof D!=='undefined'&&D&&D.user&&D.user.role==='admin')}catch(e){return NOTX_ALL}}
 function thumbUrl(id,w){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0){ const p=String(id).slice(3); /* 11 ديسمبر: صورة مصغّرة من Supabase في القوائم، والأصل في العرض الكامل */ return (!NOTX()&&/\.(jpe?g|png|webp)$/i.test(p)&&(!w||w<1000))?window.SBF.replace('/object/public/','/render/image/public/')+p+'?width='+(w||400)+'&resize=contain&quality=60':window.SBF+p; } return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400); }
 function bigUrl(id){ if (isLocalPh(id)) return id; if (String(id).indexOf('sb:')===0) return window.SBF+String(id).slice(3); return 'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w2000'; }
+/* wov1 (19 ديسمبر): أمر التشغيل ظاهر على الكارت + عارض داخلي سريع — الصور المصغّرة بتتعمل على الموبايل نفسه (من غير أي تحويل من Supabase) وبتتحفظ فيه */
+var WOV_ALL=false;function WOF(){try{return WOV_ALL||role()==='admin'||String((BOOT&&BOOT.k)||'').includes('~');}catch(e){return WOV_ALL;}}
+var WOT={m:new Map(),q:[],busy:0,seen:new Set(),n:0,db:null};
+function wotIsImg(id){ const s=String(id||''); return !isLocalPdf(id)&&!/\.pdf$/i.test(s)&&(s.indexOf('sb:')===0?/\.(jpe?g|png|webp)$/i.test(s):isLocalPh(id)); }
+function wotDb(){ if(WOT.db) return WOT.db; WOT.db=new Promise(r=>{ try{ const q=indexedDB.open('ma-wot',1); q.onupgradeneeded=()=>q.result.createObjectStore('t'); q.onsuccess=()=>r(q.result); q.onerror=()=>r(null); }catch(e){ r(null); } }); return WOT.db; }
+function wotGet(id){ return wotDb().then(db=>db?new Promise(r=>{ try{ const g=db.transaction('t').objectStore('t').get(id); g.onsuccess=()=>r(g.result||null); g.onerror=()=>r(null); }catch(e){ r(null); } }):null); }
+function wotPut(id,v){ wotDb().then(db=>{ try{ if(db) db.transaction('t','readwrite').objectStore('t').put(v,id); }catch(e){} }); }
+function wotPaint(id){ const v=WOT.m.get(id); if(!v) return; document.querySelectorAll('img[data-wot]').forEach(e=>{ if(e.getAttribute('data-wot')===id && e.src!==v){ e.src=v; e.classList.add('on'); } }); }
+function wotMake(id){ return new Promise(res=>{ const im=new Image(); im.crossOrigin='anonymous'; im.decoding='async';
+  im.onload=()=>{ try{ const k=Math.min(1,180/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.naturalWidth*k)); c.height=Math.max(1,Math.round(im.naturalHeight*k)); c.getContext('2d').drawImage(im,0,0,c.width,c.height); const d=c.toDataURL('image/jpeg',0.6); c.width=c.height=0; res(d); }catch(e){ res(null); } };
+  im.onerror=()=>res(null); im.src=bigUrl(id); }); }
+function wotPump(){ while(WOT.busy<2&&WOT.q.length){ const id=WOT.q.shift(); WOT.busy++;
+  wotGet(id).then(v=>v||(WOT.n++<60?wotMake(id).then(d=>{ if(d) wotPut(id,d); return d; }):null)).then(v=>{ if(v){ WOT.m.set(id,v); wotPaint(id); } }).finally(()=>{ WOT.busy--; wotPump(); }); } }
+function wotNeed(id){ if(!id||WOT.m.has(id)||WOT.seen.has(id)||!wotIsImg(id)||isLocalPh(id)) return; WOT.seen.add(id); WOT.q.push(id); setTimeout(wotPump,400); }
+function woRow(o){ const ids=(o.photos||[]); if(!ids.length) return ''; const first=ids.find(wotIsImg)||ids[0], n=ids.length;
+  wotNeed(first); ids.forEach(wotNeed);
+  const v=isLocalPh(first)&&!isLocalPdf(first)?first:WOT.m.get(first);
+  return '<div class="wor" onclick="event.stopPropagation();viewPhotos('+o.row+',0)"><div class="wot">'+(wotIsImg(first)||isLocalPh(first)?'<img data-wot="'+esc(first)+'" class="'+(v?'on':'')+'" src="'+(v||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')+'" alt="">':'<span>📄</span>')+(n>1?'<b>'+n+'</b>':'')+'</div><div class="wtx">أمر التشغيل<small>'+(n===1?'صورة واحدة':n===2?'صورتين':n+' صور')+'</small></div><span class="wgo">فتح</span></div>'; }
+/* العارض الداخلي: يفتح فوق التطبيق، تكبير بصباعين / ضغطتين، سحب بين الصور */
+var WV=null;
+function wovOpen(row,start){
+  const o=find(row); if(!o) return; const ids=o.photos||[]; if(!ids.length) return;
+  closeSheet(true); wovClose();
+  const el=document.createElement('div'); el.id='wov';
+  el.innerHTML='<div class="wvh"><button class="wvx" onclick="wovClose()" aria-label="إغلاق">✕</button><div class="wvt"><div>أمر التشغيل · <span class="ltr">'+esc(o.so||'بدون رقم')+'</span></div><small id="wvc"></small></div></div>'+
+    '<div class="wvk" id="wvk">'+ids.map((id,i)=>'<div class="wvs">'+(isLocalPdf(id)||/\.pdf$/i.test(String(id))?'<div class="wvp">📄 ملف PDF<br><span style="font-size:13px">'+(isLocalPh(id)?'جاري الرفع…':'افتحه من «مشاركة / حفظ»')+'</span></div>':'<div class="wvz"><img draggable="false" '+(isLocalPh(id)?'':'crossorigin="anonymous" ')+'src="'+(WOT.m.get(id)||'')+'" data-full="'+esc(bigUrl(id))+'" alt=""></div><div class="wvl">⏳</div>')+'</div>').join('')+'</div>'+
+    '<div class="wvd" id="wvd">'+(ids.length>1?ids.map((_,i)=>'<i></i>').join(''):'')+'</div><div class="wvhint">قرّب بصباعين أو ضغطتين'+(ids.length>1?' · اسحب يمين/شمال للصورة التانية':'')+'</div>'+
+    '<div class="wvb"><button class="btn g" onclick="wovClose();openOrder('+row+')">تفاصيل الطلب</button><button class="btn ghost" id="wvsh" onclick="wovShare()">مشاركة / حفظ الصورة</button></div>';
+  document.body.appendChild(el); WV={row,ids,i:0,el};
+  el.querySelectorAll('.wvz img').forEach(im=>{ const full=im.getAttribute('data-full'); const lo=im.parentNode.nextSibling;
+    const big=new Image(); if(!/^data:/.test(full)) big.crossOrigin='anonymous'; big.onload=()=>{ im.src=full; if(lo) lo.remove(); const id=WV&&WV.ids[[...el.querySelectorAll('.wvz img')].indexOf(im)]; if(id&&!WOT.m.has(id)) wotNeed(id); }; big.onerror=()=>{ if(lo) lo.textContent='الصورة ما فتحتش — النت؟'; }; big.src=full;
+    if(!im.getAttribute('src')){ im.style.visibility='hidden'; big.addEventListener('load',()=>{ im.style.visibility=''; }); }
+    wovZoom(im); });
+  const k=$('wvk'); k.addEventListener('scroll',()=>{ const i=Math.round(Math.abs(k.scrollLeft)/k.clientWidth); if(WV&&i!==WV.i){ WV.i=i; wovDots(); } },{passive:true});
+  if(start){ requestAnimationFrame(()=>{ k.scrollLeft=(getComputedStyle(k).direction==='rtl'?-1:1)*start*k.clientWidth; }); WV.i=start; }
+  wovDots(); try{ history.pushState({wov:1},''); }catch(e){}
+}
+function wovDots(){ if(!WV) return; const c=$('wvc'); if(c) c.textContent=(find(WV.row)?.client||'')+' · صورة '+(WV.i+1)+' من '+WV.ids.length; const d=$('wvd'); if(d) [...d.children].forEach((x,j)=>x.className=j===WV.i?'on':''); }
+function wovClose(fromPop){ const e=$('wov'); if(!e) return; e.remove(); WV=null; if(!fromPop){ try{ if(history.state&&history.state.wov) history.back(); }catch(x){} } }
+window.addEventListener('popstate',()=>{ if($('wov')) wovClose(true); });
+function wovZoom(im){ const box=im.parentNode, k=()=>$('wvk'); let s=1,x=0,y=0,p0=null,last=0;
+  const ap=()=>{ im.style.transform='translate('+x+'px,'+y+'px) scale('+s+')'; const kk=k(); if(kk) kk.style.overflowX=s>1.02?'hidden':''; };
+  const cl=()=>{ const mx=(box.clientWidth*(s-1))/2, my=(box.clientHeight*(s-1))/2; x=Math.max(-mx,Math.min(mx,x)); y=Math.max(-my,Math.min(my,y)); };
+  const d2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  box.addEventListener('touchstart',e=>{ const t=e.touches;
+    if(t.length===2){ p0={d:d2(t),s,x,y}; e.preventDefault(); }
+    else if(t.length===1){ const now=Date.now(); if(now-last<300){ if(s>1){ s=1;x=0;y=0; } else s=2.5; ap(); e.preventDefault(); last=0; return; } last=now; if(s>1) p0={px:t[0].clientX,py:t[0].clientY,x,y}; } },{passive:false});
+  box.addEventListener('touchmove',e=>{ const t=e.touches; if(!p0) return;
+    if(t.length===2&&p0.d){ s=Math.max(1,Math.min(5,p0.s*d2(t)/p0.d)); cl(); ap(); e.preventDefault(); }
+    else if(t.length===1&&s>1&&p0.px!=null){ x=p0.x+t[0].clientX-p0.px; y=p0.y+t[0].clientY-p0.py; cl(); ap(); e.preventDefault(); } },{passive:false});
+  box.addEventListener('touchend',e=>{ if(!e.touches.length){ p0=null; if(s<1.05){ s=1;x=0;y=0; ap(); } } });
+  box.addEventListener('dblclick',()=>{ if(s>1){ s=1;x=0;y=0; } else s=2.5; ap(); });
+}
+async function wovShare(){ if(!WV) return; const id=WV.ids[WV.i], o=find(WV.row), b=$('wvsh');
+  const url=isLocalPh(id)?id:(/\.pdf$/i.test(String(id))?fileUrl(id):bigUrl(id)); const pdf=/\.pdf$/i.test(String(id))||isLocalPdf(id);
+  const name='أمر تشغيل '+String(o&&o.so||'').replace(/[^\w\u0600-\u06FF -]/g,'')+(WV.ids.length>1?' - '+(WV.i+1):'')+(pdf?'.pdf':'.jpg');
+  try{ if(b) b.textContent='جاري التجهيز…'; const bl=await fetch(url).then(r=>{ if(!r.ok) throw 0; return r.blob(); }); const f=new File([bl],name,{type:pdf?'application/pdf':'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); }
+    else { const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000); }
+  }catch(e){ if(e&&e.name!=='AbortError') toast('ما قدرتش أجهّز الصورة — جرّب تاني',true); }
+  if(b) b.textContent='مشاركة / حفظ الصورة'; }
 function pickPhoto(cam, after){
   if (PH.length>=8) return toast('الحد الأقصى 8 صور', true);
   if (cam==='pdf') return pickPdf(after);
@@ -2137,6 +2218,7 @@ async function delPhoto(row,id){
   busy(false);
 }
 function viewPhotos(row,start){
+  if (WOF()) return wovOpen(row,start||0);
   const o=find(row); if(!o) return; const ids=o.photos||[];
   let h='<h3>أمر التشغيل · <span class="ltr">'+esc(o.so||'بدون رقم')+'</span></h3><div class="sub">'+esc(o.client)+' · '+ids.length+' صورة</div><div class="phv">';
   h+=ids.map((id,i)=>isLocalPh(id)?'<div id="pv'+i+'">'+(isLocalPdf(id)?'<div class="pdft">📄 PDF – جاري الرفع</div>':'<img src="'+id+'">')+'<span style="font-size:12px;color:#888">⏳ جاري الرفع في الخلفية</span></div>':'<div id="pv'+i+'"><img src="'+bigUrl(id)+'" onerror="this.onerror=null;this.src=\''+thumbUrl(id,1600)+'\'"><a href="'+fileUrl(id)+'" target="_blank">فتح صورة '+(i+1)+' بالحجم الكامل ↗</a></div>').join('');
