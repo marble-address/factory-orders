@@ -461,7 +461,7 @@ body.scr .fab{pointer-events:none;opacity:.5}
 #wov .wvk{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}#wov .wvk::-webkit-scrollbar{display:none}
 #wov .wvs{flex:0 0 100%;scroll-snap-align:center;position:relative;padding:0 12px;display:flex}
 #wov .wvz{flex:1;background:#fff;border:1px solid #E2E2DC;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:pan-x pan-y}
-#wov .wvz img{max-width:100%;max-height:100%;transform-origin:center;will-change:transform;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#wov .wvz img{max-width:100%;max-height:100%;transform-origin:center;user-select:none;image-rendering:auto;-webkit-user-select:none;-webkit-touch-callout:none}
 #wov .wvz.tall{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}#wov .wvz.tall img{width:100%;max-height:none;display:block}
 #wov .wvl{position:absolute;top:10px;right:22px;font-size:12px;background:#fff;border-radius:10px;padding:2px 9px;color:#555}
 #wov .wvp{margin:auto;text-align:center;font-size:18px;color:#065A36;line-height:2}
@@ -2118,14 +2118,17 @@ var WOT={m:new Map(),q:[],busy:0,seen:new Set(),n:0,db:null};
 var WOP=new Map();
 function wotPdf(id){ return isLocalPdf(id)||/\.pdf$/i.test(String(id||'')); }
 function wotCan(id){ return wotIsImg(id)||(wotPdf(id)&&!isLocalPh(id)); }
-function wovPdf(id){ if(WOP.has(id)) return WOP.get(id); const loc=isLocalPh(id), key='p:'+id;
+function wovPdf(id){ if(WOP.has(id)) return WOP.get(id); const loc=isLocalPh(id), key='p2:'+id;
   const p=(loc?Promise.resolve(null):wotGet(key)).then(hit=>hit||pdf1Lib().then(async lib=>{
     const data=loc?pdf1Bytes(id):new Uint8Array(await fetch(fileUrl(id)).then(r=>{ if(!r.ok) throw new Error('pdf '+r.status); return r.arrayBuffer(); }));
-    const doc=await lib.getDocument({data}).promise, n=Math.min(doc.numPages,5), W=1400, cs=[];
-    for(let i=1;i<=n;i++){ const pg=await doc.getPage(i); const v0=pg.getViewport({scale:1}); const v=pg.getViewport({scale:Math.min(3,W/v0.width)}); const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:v,intent:'print'}).promise; cs.push(c); }
+    const doc=await lib.getDocument({data}).promise, n=Math.min(doc.numPages,5), cs=[], pgs=[];
+    for(let i=1;i<=n;i++) pgs.push(await doc.getPage(i));
+    /* wov4: جودة عالية (لحد 2200 بكسل عرض) من غير ما نعدّي حد الآيفون للرسم */
+    const ratio=pgs.reduce((a,pg)=>{ const v=pg.getViewport({scale:1}); return a+v.height/v.width; },0), W=Math.round(Math.min(2200,Math.sqrt(14e6/Math.max(ratio,0.5))));
+    for(const pg of pgs){ const v0=pg.getViewport({scale:1}); const v=pg.getViewport({scale:Math.min(4,W/v0.width)}); const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height); const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:v,intent:'print'}).promise; cs.push(c); }
     const gap=16, w=Math.max(...cs.map(c=>c.width)), h=cs.reduce((a,c)=>a+c.height,0)+gap*(cs.length-1), o=document.createElement('canvas'); o.width=w; o.height=h; const ox=o.getContext('2d'); ox.fillStyle='#E2E2DC'; ox.fillRect(0,0,w,h);
     let y=0; cs.forEach(c=>{ ox.drawImage(c,(w-c.width)/2,y); y+=c.height+gap; c.width=c.height=0; });
-    const out=o.toDataURL('image/jpeg',0.82); o.width=o.height=0; try{ doc.destroy(); }catch(e){} if(!loc) wotPut(key,out); return out; })).catch(()=>{ WOP.delete(id); return null; });
+    const out=o.toDataURL('image/jpeg',0.92); o.width=o.height=0; try{ doc.destroy(); }catch(e){} if(!loc) wotPut(key,out); return out; })).catch(()=>{ WOP.delete(id); return null; });
   WOP.set(id,p); return p; }
 function wotIsImg(id){ const s=String(id||''); return !isLocalPdf(id)&&!/\.pdf$/i.test(s)&&(s.indexOf('sb:')===0?/\.(jpe?g|png|webp)$/i.test(s):isLocalPh(id)); }
 function wotDb(){ if(WOT.db) return WOT.db; WOT.db=new Promise(r=>{ try{ const q=indexedDB.open('ma-wot',1); q.onupgradeneeded=()=>q.result.createObjectStore('t'); q.onsuccess=()=>r(q.result); q.onerror=()=>r(null); }catch(e){ r(null); } }); return WOT.db; }
@@ -2143,7 +2146,7 @@ function wotNeed(id){ if(!id||WOT.m.has(id)||WOT.seen.has(id)||!wotCan(id)||isLo
   const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ io.unobserve(e.target); wotNeed(e.target.getAttribute('data-wot')); } }),{rootMargin:'400px 0px'}):null;
   let t=0; const scan=()=>{ t=0; document.querySelectorAll('img[data-wot]:not([data-woo])').forEach(im=>{ im.setAttribute('data-woo','1'); const id=im.getAttribute('data-wot'); if(WOT.m.has(id)){ wotPaint(id); return; } io?io.observe(im):wotNeed(id); }); };
   new MutationObserver(()=>{ if(!t) t=requestAnimationFrame(scan); }).observe(document.documentElement,{childList:true,subtree:true});
-  wotDb().then(db=>{ if(!db) return; const st=db.transaction('t').objectStore('t'), rq=st.openCursor(); rq.onsuccess=()=>{ const c=rq.result; if(!c){ document.querySelectorAll('img[data-wot]').forEach(im=>wotPaint(im.getAttribute('data-wot'))); return; } const k=String(c.key); if(k.indexOf('p:')!==0&&!WOT.m.has(k)) WOT.m.set(k,c.value); c.continue(); }; });
+  wotDb().then(db=>{ if(!db) return; const st=db.transaction('t').objectStore('t'), rq=st.openCursor(); rq.onsuccess=()=>{ const c=rq.result; if(!c){ document.querySelectorAll('img[data-wot]').forEach(im=>wotPaint(im.getAttribute('data-wot'))); return; } const k=String(c.key); if(!/^p2?:/.test(k)&&!WOT.m.has(k)) WOT.m.set(k,c.value); c.continue(); }; });
 }catch(e){} })();
 function woRow(o){ const ids=(o.photos||[]); if(!ids.length) return ''; const first=ids.find(wotCan)||ids[0], n=ids.length;
   const v=isLocalPh(first)&&!isLocalPdf(first)?first:WOT.m.get(first);
@@ -2156,7 +2159,7 @@ function wovOpen(row,start){
   closeSheet(true); wovClose();
   const el=document.createElement('div'); el.id='wov';
   el.innerHTML='<div class="wvh"><button class="wvx" onclick="wovClose()" aria-label="إغلاق">✕</button><div class="wvt"><div>أمر التشغيل · <span class="ltr">'+esc(o.so||'بدون رقم')+'</span></div><small id="wvc"></small></div></div>'+
-    '<div class="wvk" id="wvk">'+ids.map((id,i)=>'<div class="wvs">'+(wotPdf(id)?'<div class="wvz"><img draggable="false" data-pdf="'+i+'" src="'+(WOT.m.get(id)||'')+'" alt=""></div><div class="wvl">⏳ جاري فتح أمر التشغيل…</div>':'<div class="wvz"><img draggable="false" '+(isLocalPh(id)?'':'crossorigin="anonymous" ')+'src="'+(WOT.m.get(id)||'')+'" data-full="'+esc(bigUrl(id))+'" alt=""></div><div class="wvl">⏳</div>')+'</div>').join('')+'</div>'+
+    '<div class="wvk" id="wvk">'+ids.map((id,i)=>'<div class="wvs">'+(wotPdf(id)?'<div class="wvz"><img draggable="false" data-pdf="'+i+'" src="" alt=""></div><div class="wvl">⏳ جاري فتح أمر التشغيل…</div>':'<div class="wvz"><img draggable="false" '+(isLocalPh(id)?'':'crossorigin="anonymous" ')+'src="" data-full="'+esc(bigUrl(id))+'" alt=""></div><div class="wvl">⏳</div>')+'</div>').join('')+'</div>'+
     '<div class="wvd" id="wvd">'+(ids.length>1?ids.map((_,i)=>'<i></i>').join(''):'')+'</div><div class="wvhint">قرّب بصباعين أو ضغطتين'+(ids.length>1?' · اسحب يمين/شمال للصورة التانية':'')+'</div>'+
     '<div class="wvb"><button class="btn g" onclick="wovClose();openOrder('+row+')">تفاصيل الطلب</button><button class="btn ghost" id="wvsh" onclick="wovShare()">مشاركة / حفظ الصورة</button></div>';
   document.body.appendChild(el); WV={row,ids,i:0,el};
