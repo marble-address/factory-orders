@@ -318,7 +318,7 @@ const ADMIN_USERNAME = 'mahmoud';
 const ADMIN_NAME = 'محمود أبوسيف';
 const MAX_DIST = 300;           // أقصى مسافة مسموحة من موقع العميل بالمتر
 const OLD_PHOTO_MIN = 15;       // صورة أقدم من كده تتعلّم (غالبًا من المعرض)
-const BUILD = '2026-12-11-r53';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
+const BUILD = '2026-12-20-r54';   // غيّرها مع كل نشر + نفس الرقم في version.json — التطبيق المفتوح بيعيد التحميل لو لقى نسخة أحدث
 const BETA = /visits-beta/.test(location.pathname);
 const SECTIONS = [
   {id:'rp', name:'مشاريع', city:'الرياض', color:'#065A36', dark:'#0A6B43'},
@@ -497,7 +497,11 @@ window.SBAUTH = (function(){
   const save=()=>{ try{ sess?localStorage.setItem(KEY,JSON.stringify(sess)):localStorage.removeItem(KEY); }catch(e){} };
   const mkErr=(m,c)=>{ const e=new Error(m); e.code=c||'auth/error'; return e; };
   const gt=async(q,body)=>{
-    const r=await fetch(SUPA_URL+'/auth/v1/token?grant_type='+q,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    // r54: وقت أقصى لطلب الدخول/التجديد — كان ممكن يتعلّق للأبد على الموبايل لو التطبيق راح للخلفية والطلب شغال
+    const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),12000); let r;
+    try{ r=await fetch(SUPA_URL+'/auth/v1/token?grant_type='+q,{method:'POST',signal:ctl.signal,headers:{apikey:SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}); }
+    catch(e){ throw mkErr(e.name==='AbortError'?'التحميل اتأخر، اتأكد من النت وحاول تاني':'مفيش اتصال بالإنترنت','auth/network'); }
+    finally{ clearTimeout(tm); }
     const j=await r.json().catch(()=>({})); if(!r.ok||!j.access_token) throw mkErr(j.error_description||j.msg||'login',r.status===400?'auth/invalid-credential':'auth/network');
     return j;
   };
@@ -506,7 +510,8 @@ window.SBAUTH = (function(){
   async function tok(force){
     if(!sess) throw mkErr('مش مسجل دخول','auth/no-user');
     if(!force && Date.now()<sess.exp-5*60e3) return sess.at;
-    if(!_ref) _ref=gt('refresh_token',{refresh_token:sess.rt}).then(take).finally(()=>{ _ref=null; });
+    if(!_ref){ const me=Promise.race([gt('refresh_token',{refresh_token:sess.rt}).then(take), sleep(15000).then(()=>{ throw mkErr('التحميل اتأخر، اتأكد من النت وحاول تاني','auth/network'); })]);
+      _ref=me; me.catch(()=>{}).finally(()=>{ if(_ref===me) _ref=null; }); }
     try{ await _ref; }catch(e){ if(e.code==='auth/invalid-credential'){ sess=null; user=null; save(); emit(); } throw e; }
     return sess.at;
   }
@@ -635,7 +640,7 @@ function liveAPI(){
   /* ---------- Supabase: نفس الواجهة بالظبط، والقراءة والكتابة من دوال fs_* (نفس قواعد الحماية) ---------- */
   const rpc=async(fn,body,ms=15000)=>{
     const u=auth.currentUser; if(!u) throw new Error('مش مسجل دخول');
-    const tok=await u.getIdToken();
+    const tok=await Promise.race([u.getIdToken(), sleep(16000).then(()=>{ throw new Error('التحميل اتأخر، اتأكد من النت وحاول تاني'); })]);
     const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),ms);
     let r; try{ r=await fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',signal:ctl.signal,headers:{apikey:SUPA_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)}); }
     catch(e){ throw new Error(e.name==='AbortError'?'التحميل اتأخر، اتأكد من النت وحاول تاني':'مفيش اتصال بالإنترنت'); }
@@ -924,6 +929,8 @@ async function renderTab(){
   // كل عرض بياخد <main> جديد: لو عرض قديم (أبطأ) خلص متأخر، بيكتب في عنصر مش ظاهر بدل ما يغطي على الجديد
   const m=old.cloneNode(false); m.innerHTML=old.innerHTML; old.replaceWith(m);
   const asRep = !isAdmin() || S.viewAs;
+  // r54: لو الشاشة فضلت على التحميل 30 ثانية نعرض «حاول تاني» بدل الدائرة اللي بتلف على طول
+  const wd=setTimeout(()=>{ if(m.isConnected && m.querySelector(':scope > .loading')) m.innerHTML=`<div class="empty">${ic('warn',34)}التحميل اتأخر<br><small class="muted">اتأكد إن النت شغال واضغط حاول تاني</small><br><br><button class="btn sm sec2" data-act="reload">حاول تاني</button></div>`; },30000);
   try{
     if(isEng()){ if(S.tab==='map') await engMap(m); else { S.tab='home'; await engHome(m); } }
     else if(asRep){
@@ -943,7 +950,7 @@ async function renderTab(){
       if(S.tab==='home'){ const h=m.querySelector('.hello'); if(h) h.insertAdjacentHTML('afterend',secChips()); pwBoxFill(m); }
       else if(S.tab!=='mycust'&&!(S.tab==='act'&&S.filt.actMine==='me')) m.insertAdjacentHTML('afterbegin',secChips());
     }
-  }catch(e){ console.error(e); m.innerHTML=`<div class="empty">${ic('warn',34)}حصلت مشكلة في تحميل البيانات<br><small class="muted">${esc(e.message||e)}</small><br><br><button class="btn sm sec2" data-act="reload">حاول تاني</button></div>`; }
+  }catch(e){ console.error(e); clearTimeout(wd); m.innerHTML=`<div class="empty">${ic('warn',34)}حصلت مشكلة في تحميل البيانات<br><small class="muted">${esc(e.message||e)}</small><br><br><button class="btn sm sec2" data-act="reload">حاول تاني</button></div>`; }
 }
 
 /* «عملائي» للمدير اللي عنده عملاء باسمه (محمود): نفس شاشة العملاء والتنشيط بتوع المندوب، على حسابه هو */
