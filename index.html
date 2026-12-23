@@ -3662,7 +3662,7 @@ function itCat(c){ c=String(c||''); if(c.indexOf('مغاسل')>=0) return 'مغ�
   return 'أخرى'; }
 function itNorm(s){ return String(s||'').toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/×/g,'*').replace(/\s+/g,' '); }
-function itOk(){ try{ return !!(D&&D.user&&['admin','rep','viewer'].includes(D.user.role)); }catch(e){ return false; } } /* it3: الأسعار للمناديب والمدراء بس — مش للمصنع/المستودع/التحميل */
+function itOk(){ try{ return !!(D&&D.user&&['admin','rep','viewer'].includes(D.user.role)&&D.user.name!=='محمد سعيد'); }catch(e){ return false; } } /* it3: الأسعار للمناديب والمدراء بس — مش للمصنع/المستودع/التحميل */
 function itBtn(){ const b=$('itB'); if(b) b.style.display=itOk()?'flex':'none'; }
 function itFetch(){ const c=window.SB_CONFIG; if(!c||!BASEK) return Promise.reject(new Error('مفيش اتصال')); return fetch(c.url+'/rest/v1/rpc/factory_items',{method:'POST',headers:{apikey:c.key,'Content-Type':'application/json'},body:JSON.stringify({p_code:BASEK})}).then(r=>r.ok?r.json():Promise.reject(new Error('تعذر تحميل الأصناف'))); }
 (function(){ const r0=render; render=function(){ r0.apply(this,arguments); itBtn(); }; })();
