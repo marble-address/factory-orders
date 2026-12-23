@@ -761,11 +761,13 @@ function mine(o){ return role()==='admin' || (role()==='rep' && o.rep===D.user.n
 function canPhotos(o){ if(!capOk('photos'))return false; return !o.cancelled && mine(o) && (role()==='admin' || !o.done); }
 function canCancel(o){ if(!capOk('cancel'))return false; return !o.cancelled && mine(o) && (role()==='admin' || (!o.done && !o.due)); }
 function canProd(){ return role()==='admin' || !!D.user.prod; }
-function canConfirmLoad(){ if(!capOk('load'))return false; return role()==='warehouse' || role()==='admin' || (D && D.user && D.user.name==='محمد ناصر'); }
+/* flw1 (23 ديسمبر): متابعة المستودع والتحميل — نفس الصلاحيات */
+var FLW=['محمد ناصر','محمد سعيد'];
+function canConfirmLoad(){ if(!capOk('load'))return false; return role()==='warehouse' || role()==='admin' || (D && D.user && FLW.includes(D.user.name)); }
 function tabsFor(){
   const tabs = { rep:D.user.lead?['orders','summary']:['orders'], workshop:nf()?['orders','schedule','wh','summary']:['orders','schedule','summary'], viewer:nf()?['orders','schedule','wh','summary']:['orders','schedule','summary'], admin:['orders','schedule','wh','summary'], tv:['tv'], warehouse:['wh'], loader:['ld'] }[role()];
   if (role()==='admin' && D.user.name==='محمود أبوسيف' && !D.as) tabs.push('admin');
-  if ((D.user.name === 'أحمد كامل' || D.user.name === 'محمد ناصر') && !tabs.includes('wh')) {
+  if ((D.user.name === 'أحمد كامل' || FLW.includes(D.user.name)) && !tabs.includes('wh')) {
     const summaryIndex = tabs.indexOf('summary');
     if (summaryIndex >= 0) return [...tabs.slice(0, summaryIndex), 'wh', ...tabs.slice(summaryIndex)];
     return [...tabs, 'wh'];
@@ -1306,7 +1308,7 @@ const CNT_FROM='2026-12-07';
 function inLA(o){ return !!o&&!o.cancelled&&!o.whLoaded&&(!!o.done||!!o.pt); }
 function isPart(o){ return !!(o&&o.pt&&!o.done); }
 function cntHas(o){ return !!(o&&o.cnt&&o.cnt.at); }
-function cntCan(){ return capOk('load')&&(role()==='admin'||role()==='loader'||role()==='warehouse'||D.user.name==='محمد ناصر'); }
+function cntCan(){ return capOk('load')&&(role()==='admin'||role()==='loader'||role()==='warehouse'||FLW.includes(D.user.name)); }
 function laDay(o){ return o.done?(o.actual||''):String(o.pt||'').slice(0,10); }
 function cntMiss(o){ return !!(o&&o.whLoaded&&!cntHas(o)&&String(o.loadDate||'')>=CNT_FROM); }
 function laLbl(o){ return cntHas(o)?'تم الجرد · جاهز للتحميل':'في منطقة التحميل · بانتظار الجرد'; }
@@ -3522,7 +3524,7 @@ async function rpAnnSend(){
   catch(e){ if (b) { b.disabled=false; b.textContent='📢 إرسال الإشعار'; } toast(errMsg(e),true); }
 }
 /* محمد ناصر: تسجيل الكميات من داخل الطلب */
-function qtyOnly(){ return !!(D && D.user && D.user.name==='محمد ناصر' && role()!=='admin' && role()!=='workshop'); }
+function qtyOnly(){ return !!(D && D.user && FLW.includes(D.user.name) && role()!=='admin' && role()!=='workshop'); }
 function qtyBlock(o,row){
   window._edq={ artDetails:o.artDetails||'' };
   productionFields.forEach(([key])=>{ window._edq[key]=o[key] ?? ''; });
@@ -4570,7 +4572,7 @@ function matDraw(){
   h+='<textarea id="mat_txt" rows="3" placeholder="مثال: جهّز الدرج بس، ما تدخلش الألواح عندي هدر · أو مقاسات معينة" style="width:100%;min-height:80px;border:1px solid #D9CFB4;border-radius:10px;padding:10px;font-size:16px;line-height:1.6;font-family:inherit;resize:vertical">'+esc(F.text)+'</textarea>';
   h+='<div id="mat_vbox" style="margin:8px 0">'+matVoiceHtml()+'</div>';
   h+='<div style="font-size:12px;color:#555;margin:6px 0 4px">المواد مطلوبة إمتى؟</div><div style="display:flex;gap:5px">'+Object.keys(MAT_NEED).map(k=>'<button onclick="matNeed(\''+k+'\')" style="'+sb+';flex:1;padding:0 4px;'+(k===F.need?'background:#065A36;color:#fff;border-color:#065A36':'')+'">'+MAT_NEED[k]+'</button>').join('')+'</div>';
-  h+='<div style="font-size:11px;color:#777;margin:8px 0 6px">إشعار لـ: محمد ماهر · أكرم العزوني · محمد ناصر · والمندوب'+(MAT_ALL?'':' — <span style="color:#8E2B20">وضع التجربة: الإشعارات ليك إنت بس</span>')+'</div>';
+  h+='<div style="font-size:11px;color:#777;margin:8px 0 6px">إشعار لـ: محمد ماهر · أكرم العزوني · محمد ناصر · محمد سعيد · والمندوب'+(MAT_ALL?'':' — <span style="color:#8E2B20">وضع التجربة: الإشعارات ليك إنت بس</span>')+'</div>';
   h+='<button class="btn g" id="mat_send" onclick="matSend()">إرسال الطلب للمستودع</button><button class="btn ghost" onclick="openOrder('+F.row+')">رجوع</button>';
   openSheet(h);
 }
